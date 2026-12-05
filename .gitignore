@@ -1,0 +1,19 @@
+dist/
+web/node_modules/
+site/node_modules/
+site/.vitepress/cache/
+site/.vitepress/dist/
+*.log
+
+# Local tooling, kept out of the public repository (only tools/check.lua is shared)
+tools/*.ps1
+tools/smoke/
+tools/workshop/
+tools/icons/
+tools/langcheck.lua
+tools/langdump.lua
+tools/package.lua
+
+# Internal notes in French and architecture decisions, kept out of the public repository
+docs/*.md
+docs/adr/

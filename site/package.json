@@ -1,0 +1,16 @@
+{
+  "name": "p_lib-site",
+  "private": true,
+  "description": "Documentation website of p_lib (VitePress)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4",
+    "vitepress-plugin-llms": "^1.15.0"
+  }
+}

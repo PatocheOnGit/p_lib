@@ -1,0 +1,115 @@
+local A = PLib.Get("p_lib_lab")
+local Suite = PLib.Test.Suite
+local Async, Items, Files, Data, Http = PLib.Async, PLib.Items, PLib.Files, PLib.Data, PLib.Http
+
+local function refused(t, promise)
+    local ok, err = pcall(t.Await, t, promise)
+    return not ok and tostring(err) or nil
+end
+
+Suite("p_lib_lab", "server.data", { realm = "server", timeout = 15 }, function(t)
+    local key = "test_" .. math.floor(SysTime() * 1000)
+    t:Equal("missing key returns the default", t:Await(A.Data.Get(key, "none")), "none")
+    t:Await(A.Data.Set(key, { list = { 1, 2 }, ok = true }))
+    Data.cache = {}
+    local back = t:Await(A.Data.Get(key))
+    t:Check("value survives a cold cache", type(back) == "table" and back.ok == true and back.list[2] == 2, back)
+    local steps = {}
+    for i = 1, 10 do steps[i] = A.Data.Increment(key .. "_n") end
+    t:Await(Async.All(steps))
+    t:Equal("concurrent increments are serialized", t:Await(A.Data.Get(key .. "_n")), 10)
+    local player = A.Data.Player("76561198000000042")
+    t:Await(player.Set("score", 7))
+    t:Equal("player scope is separate", t:Await(A.Data.Get("score", 0)), 0)
+    t:Equal("player value", t:Await(player.Get("score")), 7)
+    local all = t:Await(player.All())
+    t:Equal("all values of a scope", all.score, 7)
+    t:Check("too large refused", refused(t, A.Data.Set(key .. "_big", string.rep("x", 70000))) ~= nil)
+    t:Throws("invalid key", function() A.Data.Set("bad key!", 1) end)
+    t:Await(A.Data.Set(key, nil))
+    t:Await(A.Data.Set(key .. "_n", nil))
+    t:Await(player.Delete("score"))
+    t:Equal("deleted", t:Await(A.Data.Get(key)), nil)
+end)
+
+Suite("p_lib_lab", "server.files", { realm = "server" }, function(t)
+    local path = A.Data.File("test_atomic")
+    t:Check("write", Files.WriteJSON(path, { n = 1 }))
+    t:Check("rewrite keeps a backup", Files.WriteJSON(path, { n = 2 }) and file.Exists(string.gsub(path, "%.json$", ".bak.json"), "DATA"))
+    t:Equal("read", (Files.ReadJSON(path)).n, 2)
+    file.Delete(path)
+    local value, source = Files.ReadJSON(path)
+    t:Check("falls back to the backup", value and value.n == 1 and source == "backup", { value, source })
+    t:Check("bad path refused", not Files.WriteJSON("../evil.json", {}))
+    t:Check("non table refused", not Files.WriteJSON(path, "text"))
+    Files.Delete(path)
+    t:Equal("deleted", (Files.ReadJSON(path, "gone")), "gone")
+end)
+
+Suite("p_lib_lab", "server.config_io", { realm = "server" }, function(t)
+    PLib.Config.Set("p_lib_lab.count", 7, PLib.Console)
+    local ok, path, count = Data.ExportConfig("p_lib_lab")
+    t:Check("export", ok and count >= 1, { path, count })
+    PLib.Config.Reset("p_lib_lab.count", PLib.Console)
+    local imported, applied = Data.ImportConfig("p_lib_lab", PLib.Console)
+    t:Check("import", imported and applied >= 1)
+    t:Equal("value restored", PLib.Config.Get("p_lib_lab.count"), 7)
+    PLib.Config.Reset("p_lib_lab.count", PLib.Console)
+    t:Check("other namespace refused", not Data.ImportConfig("p_lib_lab_nothere", PLib.Console))
+end)
+
+Suite("p_lib_lab", "server.items", { realm = "server", timeout = 15 }, function(t)
+    local key = "p_lib_lab:test_" .. math.floor(SysTime() * 1000)
+    local inv = t:Await(Items.Open(key, { slots = 5, maxWeight = 0 }))
+    t:Check("opened", inv and inv.slots == 5)
+    t:Check("same instance while open", t:Await(Items.Open(key)) == inv)
+    inv:Add(A.Items.Id("scrap"), 60)
+    inv:Add(A.Items.Id("gem"), 1, { quality = 2 })
+    local saved = Async.Promise()
+    Items.Save(inv, function() saved:Resolve(true) end)
+    t:Await(saved)
+    Items.Close(key, false)
+    local again = t:Await(Items.Open(key, { slots = 5 }))
+    t:Check("new instance after close", again ~= inv)
+    t:Equal("content persisted", again:Count(A.Items.Id("scrap")), 60)
+    t:Equal("item data persisted", again:List()[3] and again:List()[3].data.quality, 2)
+    local changed = 0
+    hook.Add("PLib.Items.Changed", "p_lib_lab.test", function(which) if which == again then changed = changed + 1 end end)
+    again:Remove(A.Items.Id("scrap"), 10)
+    hook.Remove("PLib.Items.Changed", "p_lib_lab.test")
+    t:Equal("change hook", changed, 1)
+    Items.Close(key, false)
+    PLib.Storage.Delete("p_lib_inventories", { key = key })
+    t:Throws("invalid key", function() Items.Open("bad key") end)
+end)
+
+Suite("p_lib_lab", "server.http", { realm = "server" }, function(t)
+    local enabled, hosts = PLib.Config.Get("p_lib.httpEnabled"), PLib.Config.Get("p_lib.httpHosts")
+    PLib.Config.Override("p_lib.httpEnabled", false)
+    t:Check("disabled by default", (refused(t, Http.Get("https://example.com/")) or ""):find("disabled", 1, true) ~= nil)
+    PLib.Config.Override("p_lib.httpEnabled", true)
+    PLib.Config.Override("p_lib.httpHosts", { "example.com" })
+    t:Check("host not allowed", (refused(t, Http.Get("https://evil.example.org/")) or ""):find("not allowed", 1, true) ~= nil)
+    t:Check("plain http refused", refused(t, Http.Get("http://example.com/")) ~= nil)
+    t:Check("header injection refused", (refused(t, Http.Request({ url = "https://example.com/", headers = { ["X-A"] = "a\r\nHost: evil" } })) or ""):find("header", 1, true) ~= nil)
+    t:Check("bad method refused", refused(t, Http.Request({ url = "https://example.com/", method = "TRACE" })) ~= nil)
+    t:Check("discord helper checks the url", refused(t, Http.Discord("https://example.com/api/webhooks/1/x", "hi")) ~= nil)
+    t:Check("addon context has Http", A.Http and type(A.Http.Get) == "function")
+    PLib.Config.Override("p_lib.httpEnabled", enabled)
+    PLib.Config.Override("p_lib.httpHosts", hosts)
+end)
+
+Suite("p_lib_lab", "server.wallet", { realm = "server" }, function(t)
+    local bot
+    for _, ply in ipairs(player.GetAll()) do
+        if ply:IsBot() then bot = ply break end
+    end
+    if not bot then return t:Log("no bot to test with") end
+    local economy = A.Economy(bot)
+    t:Check("an economy handles the player", economy ~= nil and type(economy.Add) == "function")
+    if not economy or economy.id ~= "p_lib_lab.wallet" then return t:Log("economy provided by %s, wallet test skipped", economy and economy.id or "?") end
+    A.wallet[bot] = 100
+    t:Check("spend", economy.Add(bot, -40) and economy.Get(bot) == 60)
+    t:Check("no debt", not economy.Add(bot, -1000) and economy.Get(bot) == 60)
+    t:Equal("format", economy.Format(1500), PLib.Format.Number(1500, 0) .. " Lab$")
+end)

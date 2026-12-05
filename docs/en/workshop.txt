@@ -1,0 +1,17 @@
+[h1]p_lib[/h1]
+
+A shared library for Garry's Mod addons. It does nothing on its own: install it because an addon needs it.
+
+[h2]For server owners[/h2]
+[list]
+[*]Add this item to your server collection, then the addons built on p_lib.
+[*]Keep a single copy: p_lib warns you when two copies are installed.
+[*]p_lib status: addons and versions. p_lib menu (or !plib): settings of every p_lib addon. p_lib palette: command palette.
+[*]Everything is off by default when it touches the outside world (HTTP requests, image downloads).
+[/list]
+
+[h2]For developers[/h2]
+Loader with manifests and dependency order, secure typed networking, settings, translations with plurals, permissions (CAMI), storage, commands, a math and data toolkit, world tools (zones, player state, input, 3D2D), a native interface kit, an HTML interface kit (Preact) with a validated bridge, and packs for items, integrations (DarkRP, Helix, vehicles...), entity and weapon bases, screens on entities and HTTP.
+
+[h2]Licenses[/h2]
+MIT. Includes RNDX (MIT), Preact and Preact Signals (MIT), Saira Semi Condensed (SIL OFL 1.1).

@@ -1,0 +1,115 @@
+local Addons, Config, I18n, Util = PLib.Addons, PLib.Config, PLib.I18n, PLib.Util
+
+local S = PLib.Self or Addons.Context({ id = "p_lib", prefix = "p_lib", name = "p_lib", version = PLib.VERSION, root = "p_lib/", command = "p_lib" })
+PLib.Self = S
+
+local languages = {}
+for _, entry in ipairs(I18n.Languages()) do languages[#languages + 1] = entry.code end
+
+S.Config.Define("language", { category = "general", type = "enum", values = languages, default = "en", replicated = true })
+S.Config.Define("useGameLanguage", { category = "general", type = "bool", default = false, replicated = true })
+S.Config.Define("chatCommands", { category = "general", type = "bool", default = true })
+S.Config.Define("chatPrefixes", { category = "general", type = "list", of = { type = "string", maxLength = 2, pattern = "^%p+$" }, maxItems = 4, default = { "!", "/" } })
+S.Config.Define("contentDelivery", { category = "content", type = "enum", values = { "workshop", "none" }, default = "workshop" })
+S.Config.Define("workshopId", { category = "content", type = "string", maxLength = 20, pattern = "^%d*$", default = "" })
+S.Config.Define("permissionOverrides", {
+    category = "security",
+    type = "map",
+    keys = { type = "string", maxLength = 96, pattern = "^[%a][%w_]*%.[%w_%.]+$" },
+    of = { type = "enum", values = { "user", "admin", "superadmin", "nobody" } },
+    maxItems = 256,
+    default = {},
+})
+S.Config.Define("streamChunksPerSecond", { category = "network", type = "int", default = 8, min = 1, max = 64 })
+
+S.Perm.Register("status", "admin", "See the p_lib status (addons, versions, storage)")
+
+local function reply(ctx, text)
+    ctx:Print(text)
+end
+
+S.Commands.Add("status", {
+    privilege = "status",
+    help = "commands.help.status",
+    run = function(ctx)
+        reply(ctx, string.format("p_lib %s | storage: %s | CAMI: %s | net messages: %d | config keys: %d",
+            PLib.VERSION, SERVER and tostring(PLib.Storage.sharedName) or "-", PLib.Perm.UsesCAMI() and "yes" or "no",
+            Util.Count(PLib.Net.messages), #Config.order))
+        for _, entry in ipairs(Addons.Status()) do
+            reply(ctx, string.format("  %-24s %-10s %-8s %6.1f ms  %s", entry.id, entry.version, entry.state, entry.ms, entry.reason or ""))
+        end
+        for _, issue in ipairs(Addons.problems) do
+            reply(ctx, "  ! " .. tostring(issue.id) .. ": " .. issue.text)
+        end
+    end,
+})
+
+S.Commands.Add("boot", {
+    realm = "shared",
+    privilege = "status",
+    help = "commands.help.boot",
+    args = { { "count", "int", min = 1, max = 200, optional = true, default = 15 } },
+    run = function(ctx, args)
+        local timings = PLib.Loader.timings
+        reply(ctx, string.format("p_lib %s (%s): %.1f ms", PLib.VERSION, SERVER and "server" or "client", timings.total or 0))
+        for _, entry in ipairs(timings.phases) do reply(ctx, string.format("  %-22s %7.1f ms", entry.name, entry.ms)) end
+        local files = {}
+        for i, entry in ipairs(timings.files) do files[i] = entry end
+        table.sort(files, function(a, b) return a.ms > b.ms end)
+        for i = 1, math.min(args.count, #files) do reply(ctx, string.format("  %7.2f ms  %s", files[i].ms, files[i].path)) end
+    end,
+})
+
+S.Commands.Add("version", {
+    realm = "shared",
+    help = "commands.help.version",
+    run = function(ctx) reply(ctx, "p_lib " .. PLib.VERSION) end,
+})
+
+S.Commands.Add("config", {
+    help = "commands.help.config",
+    args = { { "key", "string", max = 96, optional = true }, { "value", "rest", max = 8000, optional = true } },
+    run = function(ctx, args)
+        if not args.key then
+            for _, key in ipairs(Config.order) do
+                if Config.CanEdit(ctx.actor, key) then
+                    reply(ctx, string.format("%-40s %s%s", key, util.TableToJSON({ Config.Get(key) }), Config.IsDefault(key) and "" or "  *"))
+                end
+            end
+            return
+        end
+        if not Config.defs[args.key] or not Config.CanEdit(ctx.actor, args.key) then return ctx:Reply("config.unknown_key", { key = args.key }, PLib.NOTIFY_ERROR) end
+        if not args.value then return reply(ctx, args.key .. " = " .. util.TableToJSON({ Config.Get(args.key) })) end
+        local parsed = util.JSONToTable("[" .. args.value .. "]")
+        local value
+        if parsed ~= nil then value = parsed[1] else value = args.value end
+        local ok, reason = Config.Set(args.key, value, ctx.actor)
+        if not ok then return ctx:Reply(reason, { key = args.key }, PLib.NOTIFY_ERROR) end
+        reply(ctx, args.key .. " = " .. util.TableToJSON({ Config.Get(args.key) }))
+    end,
+})
+
+S.Commands.Add("config_reset", {
+    help = "commands.help.config_reset",
+    args = { { "key", "string", max = 96 } },
+    run = function(ctx, args)
+        if not Config.defs[args.key] or not Config.CanEdit(ctx.actor, args.key) then return ctx:Reply("config.unknown_key", { key = args.key }, PLib.NOTIFY_ERROR) end
+        Config.Reset(args.key, ctx.actor)
+        reply(ctx, args.key .. " = " .. util.TableToJSON({ Config.Get(args.key) }))
+    end,
+})
+
+S.Commands.Add("languages", {
+    realm = "shared",
+    help = "commands.help.languages",
+    run = function(ctx)
+        for _, entry in ipairs(I18n.Languages()) do reply(ctx, entry.code .. "  " .. entry.name) end
+    end,
+})
+
+if SERVER then
+    hook.Add("PLib.PlayerReady", "PLib.Problems", function(ply)
+        if #Addons.problems == 0 or not ply:IsSuperAdmin() then return end
+        PLib.Notify(ply, "p_lib", "addons.problems", { n = #Addons.problems }, PLib.NOTIFY_WARNING)
+    end)
+end

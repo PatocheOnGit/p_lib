@@ -1,0 +1,6 @@
+{
+    "title": "p_lib Lab",
+    "type": "servercontent",
+    "tags": ["build"],
+    "ignore": ["*.md"]
+}

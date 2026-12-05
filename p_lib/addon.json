@@ -1,0 +1,6 @@
+{
+    "title": "p_lib",
+    "type": "servercontent",
+    "tags": ["build"],
+    "ignore": ["*.md", "*.psd", "*.svg"]
+}

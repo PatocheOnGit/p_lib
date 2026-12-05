@@ -1,0 +1,17 @@
+[h1]p_lib Lab[/h1]
+
+The test and demo addon of [b]p_lib[/b]. It uses every part of the library and is the model to copy when building an addon on it. Not meant for a public server.
+
+[h2]What it does[/h2]
+[list]
+[*]p_lib_lab run: every test suite, server and client.
+[*]p_lib_lab gallery: the native interface components, themes and charts.
+[*]p_lib_lab web: the HTML showcase (dashboard, inventory and shop, forms, components, 20 000 row table, native portals, languages). Ctrl+K opens the command palette.
+[*]p_lib_lab demo_crate, demo_screen, demo_zone, demo_marker, demo_camera...: world and gameplay demos.
+[*]p_lib_lab bench_*: performance measurements.
+[/list]
+
+Requires p_lib. Most commands are reserved to superadmins.
+
+[h2]License[/h2]
+MIT.

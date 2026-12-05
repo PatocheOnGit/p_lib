@@ -1,0 +1,14 @@
+{
+  "name": "p_lib-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Sources of the p_lib web kit (never shipped as is)",
+  "license": "MIT",
+  "dependencies": {
+    "@preact/signals": "^2.11.4",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
+  }
+}
