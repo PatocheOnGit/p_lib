@@ -12,7 +12,7 @@
 	"stats": {
 		"components": "composants d'interface",
 		"modules": "modules et packs optionnels",
-		"tests": "fichiers de tests hors jeu",
+		"tests": "tests hors jeu",
 		"license": "licence"
 	},
 	"workshop": {

@@ -19,8 +19,18 @@ function helpers.noLuaErrors(w)
     if #out > 0 then error("unexpected Lua errors:\n" .. table.concat(out, "\n"), 2) end
 end
 
+-- Lua errors, plus failures p_lib caught and logged (net handlers, hooks, callbacks).
+function helpers.noFailures(w)
+    local out = {}
+    for _, e in ipairs(w.errors) do out[#out + 1] = e.realm .. ": " .. e.text end
+    for _, entry in ipairs(w.logs) do
+        if string.find(entry.text, " failed: ", 1, true) then out[#out + 1] = entry.realm .. ": " .. entry.text end
+    end
+    if #out > 0 then error("unexpected failures:\n" .. table.concat(out, "\n"), 2) end
+end
+
 function helpers.pure()
-    local w = World.new({ roots = { "p_lib/lua/" } })
+    local w = World.new({ roots = { World.Prefix() .. "p_lib/lua/" } })
     w:Boot()
     return w.server.env.PLib, w
 end

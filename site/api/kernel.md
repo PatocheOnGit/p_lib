@@ -22,6 +22,7 @@ description: "p_lib kernel API for GLua: UTF-8 utilities, logs, semantic version
 | `Identity(subject)` | `steamid, name` of a player or the console |
 | `Date(timestamp)` | `YYYY-MM-DD HH:MM:SS` |
 | `IsSteamID64(text)`, `ToSteamID64(text)` | |
+| `Platform()`, `BinaryModule(name)` | `win32 win64 linux linux64 osx64` ; file name `require(name)` looks for in `lua/bin` |
 | `SplitArgs(text)` | words, quotes respected |
 | `Protect(label, fn, ...)` | runs `fn` with `xpcall`, logs errors ; returns `ok, ...` |
 | `RunHook(event, ...)` | `hook.Run` protected |
@@ -77,4 +78,4 @@ limit:Reset(ply)
 | `PLib.Loader.timings` | `{ total, phases = { { name, ms } }, files = { { path, ms } } }` |
 | `PLib.Build` | `"dev"`, or the build id of a release |
 | `PLib.Ready` | `true` once loading finished ; hook `PLib.Ready` |
-| `PLib.VERSION` | `"1.0.0"` |
+| `PLib.VERSION` | `"1.1.0"` |

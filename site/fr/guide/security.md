@@ -14,7 +14,7 @@ p_lib applique ces règles pour vous ; suivez-les aussi dans votre propre code.
 6. **Les permissions échouent fermées.** Une réponse inconnue ou en attente vaut un refus.
 7. **SQL uniquement via l'API déclarative** : des paramètres partout, jamais de chaînes construites à la main.
 8. **Pages web** : CSP stricte, texte échappé, un seul point d'entrée, gestionnaires vérifiés par schéma. La page n'est pas de confiance.
-9. **Aucun appel sortant par défaut.** HTTP, téléchargement d'images et flux audio sont coupés tant que le propriétaire n'autorise pas des hôtes ; un joueur ne choisit jamais une URL.
+9. **Aucun appel sortant par défaut.** HTTP, téléchargement d'images et flux audio sont coupés tant que le propriétaire n'autorise pas des hôtes ; un joueur ne choisit jamais une URL. Les addons peuvent déclarer leurs propres hôtes d'images : `p_lib hosts` les liste et `p_lib.addonImageHosts` les coupe.
 10. **Le contenu téléchargé est vérifié** : hôte autorisé, taille plafonnée, vrai PNG ou JPEG.
 
 Le texte reçu des joueurs est nettoyé (`PLib.Util.Sanitize`) : caractères de contrôle, inversions bidirectionnelles et caractères de largeur nulle sont retirés, l'UTF-8 invalide est refusé.

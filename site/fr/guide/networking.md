@@ -48,6 +48,7 @@ A.Net.SendToServer("buy", { item = "apple", qty = 2 })
 | `float`, `double` | nombre | |
 | `vec`, `ang` | Vector, Angle | |
 | `ent` | entité | |
+| `player` | joueur, envoyé comme son index d'entité sur juste assez de bits pour le nombre de places ; tout le reste est refusé | `optional` (accepte personne : `NULL`) |
 | `color` | Color | |
 | `str` | chaîne UTF-8, nettoyée | longueur maximale (obligatoire), `pattern`, `raw` |
 | `steamid` | SteamID64 | |

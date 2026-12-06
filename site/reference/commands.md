@@ -20,6 +20,7 @@ Type them in the console (`p_lib <sub> ...`). Commands marked **client** run on 
 | `p_lib profile [seconds]` | `p_lib.dev` | where typed | Measure the time spent in every hook (server or client) |
 | `p_lib netstats` | `p_lib.dev` | server | Network messages sent, received and rejected |
 | `p_lib integrations` | `p_lib.status` | server | Integrations with other addons and gamemodes |
+| `p_lib hosts` | `p_lib.status` | server | Hosts the server and players may reach (HTTP, images, per addon) and the HTTP backend |
 | `p_lib config_export <namespace>` | `<namespace>.config` | server | Save the changed settings of a namespace to data/p_lib/exports/ |
 | `p_lib config_import <namespace>` | `<namespace>.config` | server | Load the settings of a namespace from data/p_lib/exports/ |
 

@@ -53,7 +53,7 @@ mount(App);
 
 ## La construire
 
-`node web/build.mjs --app my_addon/web/shop/index.jsx --id my_addon.shop --out my_addon/lua/my_addon/web --name shop` transforme l'application en fichiers `cl_bundle_shop_*.lua` (découpés sous la limite de 64 Ko). Listez le dossier dans votre manifeste : `files = { ..., "web/*", "cl_shop.lua" }`. Le build refuse `innerHTML`, `eval`, l'accès réseau et les API absentes de Chromium 86.
+`node web/build.mjs --app my_addon/web/shop/index.jsx --id my_addon.shop --out my_addon/lua/my_addon/web --name shop` transforme l'application en fichiers `cl_bundle_shop_*.lua` (découpés sous la limite de 64 Ko). Listez le dossier dans votre manifeste : `files = { ..., "web/*", "cl_shop.lua" }`. Le build refuse `innerHTML`, `eval`, l'accès réseau et les API absentes de Chromium 80 (la version des clients Linux et macOS 64 bits ; Windows utilise la 86), et le code produit vise Chromium 80.
 
 ## L'ouvrir (Lua, client)
 

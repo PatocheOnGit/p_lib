@@ -62,6 +62,20 @@ function Util.Utf8Truncate(s, maxChars)
     return s
 end
 
+-- Binary module suffix of this realm: win32, win64, linux, linux64 or osx64 (osx has no 32-bit build).
+function Util.Platform()
+    local arch = jit and jit.arch or "x86"
+    local is64 = arch == "x64" or arch == "arm64"
+    if system and system.IsWindows and system.IsWindows() then return is64 and "win64" or "win32" end
+    if system and system.IsOSX and system.IsOSX() then return "osx64" end
+    return is64 and "linux64" or "linux"
+end
+
+-- File name GMod looks for in garrysmod/lua/bin for require(name) on this realm and platform.
+function Util.BinaryModule(name)
+    return (SERVER and "gmsv_" or "gmcl_") .. name .. "_" .. Util.Platform() .. ".dll"
+end
+
 function Util.Trim(s)
     return match(s, "^%s*(.-)%s*$")
 end

@@ -37,7 +37,28 @@ Suites without `realm` run on both sides. Run them in game with `p_lib test my_a
 
 ## Offline
 
-p_lib's repository contains a Garry's Mod simulator (`tests/mocks/`): realms, net, timers, hooks, players, entities, files, panels. `luajit tests/run.lua` boots p_lib and the Lab inside it and runs every suite on a server and on clients, plus specs written directly against the simulator (`tests/spec/*.lua`). Add your addon's folder to the roots and run your suites the same way as `tests/spec/lab_spec.lua`.
+p_lib's repository contains a Garry's Mod simulator (`tests/mocks/`): realms, net, timers, hooks, players, entities, files, panels. `luajit tests/run.lua` boots p_lib and the Lab inside it and runs every suite on a server and on clients, plus specs written directly against the simulator (`tests/spec/*.lua`). 
+
+For your own addon, write specs in `tests/spec/*_spec.lua` and run them from the addon's folder, with p_lib next to it:
+
+```
+luajit ../p_lib/tests/run.lua --addon .
+```
+
+```lua
+-- my_addon/tests/spec/shop_spec.lua
+local helpers = require("helpers")
+
+describe("shop", function()
+    it("sells an apple", function()
+        local w, PLib = helpers.world()               -- p_lib and your addon, server and clients
+        local ply = w:AddPlayer({ name = "Alice" })
+        w:Advance(1)
+        expect(PLib.Get("my_addon") ~= nil):toBe(true)
+        helpers.noFailures(w)                          -- Lua errors and errors p_lib caught and logged
+    end)
+end)
+```
 
 ## Benchmarks
 
@@ -49,3 +70,5 @@ PLib.Bench.Report("my_addon.expensive", result)                       -- { itera
 ## Static check
 
 `luajit tools/check.lua` checks every Lua file of the repository: syntax, no global but `PLib` written, banned APIs (`RunString`, `CompileString`, `SendLua`, `BroadcastLua`, `net.ReadTable`, `net.ReadType`, `SetAllowLua(true)`, NW2 variables...), no BOM, no CRLF, no control characters.
+
+For your addon: `luajit ../p_lib/tools/check.lua --root lua`. Add `--global MyAddon` if it writes its own global, and `--allow http.Fetch=cl_file.lua` for a deliberate exception in one file.

@@ -20,6 +20,7 @@ Tapez-les dans la console (`p_lib <sub> ...`). Les commandes marquées **client*
 | `p_lib profile [secondes]` | `p_lib.dev` | là où elle est tapée | Mesurer le temps passé dans chaque hook (serveur ou client) |
 | `p_lib netstats` | `p_lib.dev` | serveur | Messages réseau envoyés, reçus et rejetés |
 | `p_lib integrations` | `p_lib.status` | serveur | Intégrations avec les autres addons et gamemodes |
+| `p_lib hosts` | `p_lib.status` | serveur | Hôtes que le serveur et les joueurs peuvent joindre (HTTP, images, par addon) et moteur HTTP |
 | `p_lib config_export <namespace>` | `<namespace>.config` | serveur | Sauvegarder les réglages modifiés d'un espace de noms dans data/p_lib/exports/ |
 | `p_lib config_import <namespace>` | `<namespace>.config` | serveur | Charger les réglages d'un espace de noms depuis data/p_lib/exports/ |
 

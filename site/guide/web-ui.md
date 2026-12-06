@@ -53,7 +53,7 @@ mount(App);
 
 ## Building it
 
-`node web/build.mjs --app my_addon/web/shop/index.jsx --id my_addon.shop --out my_addon/lua/my_addon/web --name shop` turns the app into `cl_bundle_shop_*.lua` files (split under the 64 KB limit). List the folder in your manifest: `files = { ..., "web/*", "cl_shop.lua" }`. The build refuses `innerHTML`, `eval`, network access and APIs missing in Chromium 86.
+`node web/build.mjs --app my_addon/web/shop/index.jsx --id my_addon.shop --out my_addon/lua/my_addon/web --name shop` turns the app into `cl_bundle_shop_*.lua` files (split under the 64 KB limit). List the folder in your manifest: `files = { ..., "web/*", "cl_shop.lua" }`. The build refuses `innerHTML`, `eval`, network access and APIs missing in Chromium 80 (the version of the 64-bit Linux and macOS clients; Windows uses 86), and the output targets Chromium 80.
 
 ## Opening it (Lua, client)
 

@@ -156,7 +156,7 @@ end
 Storage.RegisterDriver("mysql", function(settings, onFailure)
     local ok = pcall(require, "mysqloo")
     if not ok or not mysqloo then
-        onFailure("the MySQLOO module is not installed (garrysmod/lua/bin)")
+        onFailure("the MySQLOO module is not installed: put " .. PLib.Util.BinaryModule("mysqloo") .. " in garrysmod/lua/bin (this server is " .. PLib.Util.Platform() .. ")")
         return nil
     end
     local driver = setmetatable({ queue = {}, ready = false, name = "mysql" }, Driver)

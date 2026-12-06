@@ -75,8 +75,8 @@ Start with the [online guide](https://patocheongit.github.io/p_lib/guide/first-a
 
 | Command | What it does |
 |---|---|
-| `luajit tools/check.lua` | static check of every Lua file: syntax, globals (only `PLib`), banned APIs, line endings |
-| `luajit tests/run.lua` | offline tests: a Garry's Mod simulator runs p_lib, the lab and all their suites |
+| `luajit tools/check.lua` | static check of every Lua file: syntax, globals (only `PLib`), banned APIs, line endings ; `--root ../my_addon/lua` checks your addon |
+| `luajit tests/run.lua` | offline tests: a Garry's Mod simulator runs p_lib, the lab and all their suites ; `luajit ../p_lib/tests/run.lua --addon .` runs your addon's specs |
 | `node web/build.mjs [--check] [--watch --serve 5173]` | web runtime and apps into Lua files, staleness check, dev server |
 
 Requirements: LuaJIT 2.1 and Node.js (`npm install` in `web/` brings Preact and esbuild). To ship an addon, create its `.gma` with `gmad.exe` from your Garry's Mod install.

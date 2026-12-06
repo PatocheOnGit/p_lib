@@ -6,7 +6,7 @@ description: "Publier un addon Garry's Mod construit sur p_lib : vérifications,
 
 ## Avant de publier
 
-1. `luajit tools/check.lua` : vérification statique.
+1. `luajit ../p_lib/tools/check.lua --root lua` : vérification statique, puis `luajit ../p_lib/tests/run.lua --addon .` : tests hors jeu ([Tests](./testing)).
 2. Vos suites passent en jeu : `p_lib test my_addon all`.
 3. Les bundles web sont à jour : `node web/build.mjs --check` (ou reconstruisez-les).
 4. Chaque fichier de langue a les mêmes clés que `en.lua`.

@@ -1,4 +1,4 @@
-# p_lib API reference (1.0.0)
+# p_lib API reference (1.1.0)
 
 Everything lives under the `PLib` global. Addons should go through their context (`PLib.Get(id)`, see the [guide](guide.md)), which prefixes names, settings, network messages and tables for them.
 
@@ -6,7 +6,7 @@ Everything lives under the `PLib` global. Addons should go through their context
 
 | API | What it does |
 |---|---|
-| `PLib.Util` | `IsUtf8`, `Utf8Length`, `Utf8Truncate`, `Trim`, `Sanitize(s, max)` (control, bidi, zero-width and BOM characters removed), `Format("{x}", args)`, `IsList`, `Copy`, `Equal`, `SortedKeys`, `Count`, `GlobToPattern`, `MatchAny`, `EscapePattern`, `Identity`, `Date`, `IsSteamID64`, `ToSteamID64`, `SplitArgs`, `Protect`, `RunHook` |
+| `PLib.Util` | `IsUtf8`, `Utf8Length`, `Utf8Truncate`, `Trim`, `Sanitize(s, max)` (control, bidi, zero-width and BOM characters removed), `Format("{x}", args)`, `IsList`, `Copy`, `Equal`, `SortedKeys`, `Count`, `GlobToPattern`, `MatchAny`, `EscapePattern`, `Identity`, `Date`, `IsSteamID64`, `ToSteamID64`, `SplitArgs`, `Protect`, `RunHook`, `Platform`, `BinaryModule(name)` |
 | `PLib.Logger(name)` / `PLib.Log` | `Debug/Info/Warn/Error` (convars `p_lib_debug`, `p_lib_debug_cl`) |
 | `PLib.Version` | `Parse`, `Compare`, `Satisfies(version, "^1.2")` |
 | `PLib.Events.New()` | `:On(event, owner, fn)`, `:Off`, `:Emit` (the owner is an id or a panel, cleaned up once invalid; errors are isolated) ; global `PLib.On/Off/Emit` |
@@ -40,7 +40,7 @@ Everything lives under the `PLib` global. Addons should go through their context
 | `PLib.Config` | `Define Get IsDefault Default Override OnChanged Keys Namespaces` ; server: `Set Reset Load CanEdit` ; client: `RequestAll Set Reset CanEdit` |
 | `PLib.Prefs` | validated client preferences: `Define Get Set OnChanged` |
 | `PLib.Perm` | `Register Has CanTarget UsesCAMI Fallback` ; server: `GrantedFor PlayersWith Invalidate` ; `p_lib.permissionOverrides` when CAMI is absent |
-| `PLib.Net` | `Register Receive Send SendToServer RegisterCodec AbuseCount` ; `RegisterRequest Answer Request RequestAsync` (refusals travel in `<name>.fail`) ; `RegisterStream Stream StreamToServer ReceiveStream` |
+| `PLib.Net` | `Register Receive Send SendToServer RegisterCodec AbuseCount` ; `RegisterRequest Answer Request RequestAsync` ; codecs include `player` (refusals travel in `<name>.fail`) ; `RegisterStream Stream StreamToServer ReceiveStream` |
 | `PLib.Sync` | server: `IsReady WhenReady ReadyPlayers` ; hook `PLib.PlayerReady` |
 | `PLib.Notify` | server `(recipients, ns, key, args, kind)` ; client `(ns, key, args, kind)`, hook `PLib.Notify.Show` to replace the display |
 | `PLib.Storage` | `Define Insert Upsert Select First Count Update Delete OnReady` ; drivers `sqlite` (default), `mysql` (MySQLOO), `memory` ; settings in `data/p_lib/database.json` ; missing columns are added |
@@ -123,7 +123,7 @@ Build: `node web/build.mjs` (everything), `--only <name>`, `--check`, `--watch -
 | Pack | API |
 |---|---|
 | `integrations` | `PLib.Capability(name, subject, method)` ; `Integrations.Add(id, {priority, detect, provides})`, `Enabled`, `IsActive`, `Status`, `Call` ; capabilities `economy` (`Get Format CanAfford Add`), `job` (`Name IsPolice IsMedic Set`), `police`, `owner` (`Get`), `vehicle` (`Name Health Fuel SetFuel Repair Passengers`), `admin` (`Name`), `spectate` (`Start`), `gamemode` (`Name IsRoleplay`) ; adapters for DarkRP, Helix, NutScript, TTT, CPPI, simfphys, LVS, SVMod, VCMod, ULX, SAM, sAdmin, xAdmin, FAdmin ; `p_lib integrations` |
-| `http` | server: `Http.Request({url, method, headers, body, contentType})`, `Get`, `PostJSON`, `Discord(webhook, message)`, `JSON(response)` → promises ; `A.Http.*` (rate limit per addon) ; `Http.ParseURL`, `HostMatches`, `Allowed`, `ImageKind` ; client: `PLib.Images.Get(url)` → `{material, path, asset}`, `Images.Clear` |
+| `http` | server: `Http.Request({url, method, headers, body, contentType})`, `Get`, `PostJSON`, `Discord(webhook, message)`, `JSON(response)` → promises ; `A.Http.*` (rate limit per addon) ; `Http.ParseURL`, `HostMatches`, `Allowed`, `ImageKind` ; `Http.Backend()` (gmsv_reqwest, gmsv_chttp or HTTP, `p_lib.httpBackend`) ; client: `PLib.Images.Get(url, {hosts})` → `{material, path, asset}`, `Images.Clear` ; `A.Images.Hosts(list)`, `A.Images.Get(url)` (addon image hosts, `p_lib.addonImageHosts`, `p_lib hosts`) |
 | `data` | server: `A.Data.Get(key, default) Set Delete Update(key, fn, default) Increment All`, `A.Data.Player(ply or SteamID64)`, `A.Data.File(name)` ; `PLib.Data.*(ns, target, key...)`, `ExportConfig(ns)`, `ImportConfig(ns, actor)` ; shared: `PLib.Files.WriteJSON(path, table, pretty)`, `ReadJSON(path, default)` → value, source (`main`, `backup`, `missing`), `Delete`, `Valid` ; `p_lib config_export|config_import <namespace>` |
 | `items` | `A.Items.Register(name, {name, icon, model, stack, weight, data, Use, usable, noDestroy})`, `A.Items.Id(name)`, `Items.Name(id, args)`, `Items.Inventory({slots, maxWeight})` → `Add Remove RemoveAt Move Room Count Has Weight FreeSlots List Serialize Load` ; server: `Items.Open(key, opts)`, `ForPlayer(ply)`, `Of(ply)`, `Save`, `Close`, `Watch`, `EnablePlayerInventories()`, hooks `PLib.Items.Changed`, `PLib.Items.CanUse`, `PLib.Items.CanDestroy` ; client: `Items.Mine()`, `Items.Action(action, slot, to, count)`, `Items.Describe(inv)`, hook `PLib.Items.Synced` |
 | `bases` | `Bases.Weapon(class, def)`, `Bases.Entity(class, def)` ; weapon: `PLibName`, `PLibVars`, `PLibPrimary/PLibSecondary`, `PLibCooldown`, `PLibRange`, `self:PLibAction(s)`, `PLibTrace(range)`, `PLibFirstTime(fn)`, `PLibNotify(ns, key, args)` ; entity: `PLibModel`, `PLibVars`, `PLibUse(ply)`, `PLibUseDistance`, `PLibUseCooldown`, `PLibDrawInfo`, `PLibScreen` (table or function), `PLibInit`, `PLibRemove`, `self:PLibOwner()` |

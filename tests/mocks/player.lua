@@ -35,6 +35,11 @@ end
 function FakePlayer:IsValid() return self.valid end
 function FakePlayer:IsPlayer() return true end
 function FakePlayer:IsBot() return self.bot end
+function FakePlayer:GetActiveWeapon() return self.weapon or self.world.server.env.NULL end
+function FakePlayer:IsMuted() return self.muted == true end
+function FakePlayer:SetMuted(muted) self.muted = muted == true end
+function FakePlayer:IsSpeaking() return false end
+function FakePlayer:ShowProfile() end
 function FakePlayer:Nick() return self.name end
 function FakePlayer:Team() return self.team or 1001 end
 function FakePlayer:Health() return self.health or 100 end

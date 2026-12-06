@@ -13,7 +13,7 @@ p_lib does nothing on its own: you install it because an addon needs it.
 3. Restart the server. The console shows:
 
 ```
-[p_lib] v1.0.0 loaded in 65.0 ms (1 addon)
+[p_lib] v1.1.0 loaded in 65.0 ms (1 addon)
 ```
 
 p_lib sends its own Workshop item to players (fonts and icons) through `resource.AddWorkshop`. When it is installed from the Workshop it finds its item id by itself; with a local copy, give it the id: `p_lib config p_lib.workshopId "123456789"`.
@@ -54,7 +54,7 @@ p_lib stores its data in the server's SQLite database by default. To use MySQL (
 { "driver": "mysql", "host": "127.0.0.1", "port": 3306, "user": "gmod", "password": "...", "database": "gmod" }
 ```
 
-Tables are created and new columns added automatically.
+Tables are created and new columns added automatically. Install the MySQLOO build that matches the server: GMod runs 64-bit by default, so that is usually `gmsv_mysqloo_win64.dll` or `gmsv_mysqloo_linux64.dll`. `p_lib status` shows the platform, and the console names the missing file.
 
 ## Outside world
 

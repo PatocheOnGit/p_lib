@@ -12,7 +12,7 @@
 	"stats": {
 		"components": "UI components",
 		"modules": "optional modules and packs",
-		"tests": "offline test files",
+		"tests": "offline tests",
 		"license": "license"
 	},
 	"workshop": {

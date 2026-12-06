@@ -61,13 +61,15 @@ local function pump()
     end
 end
 
-function Images.Get(url)
+-- opts.hosts: extra allowed hosts (an addon's own list, see A.Images).
+function Images.Get(url, opts)
     local cached = Images.cache[url]
     if cached then
         if cached.path then return Async.Resolve(cached) end
         return Async.Reject(cached.error)
     end
     local allowed, err = Http.Allowed(url, Config.Get("p_lib.imageHosts"))
+    if not allowed and opts and type(opts.hosts) == "table" and #opts.hosts > 0 then allowed, err = Http.Allowed(url, opts.hosts) end
     if not allowed then return Async.Reject(err) end
     local path = existing(url)
     if path then

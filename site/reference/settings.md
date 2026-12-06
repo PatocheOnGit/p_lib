@@ -82,8 +82,10 @@ Settings of a module or pack only exist when an addon loads it.
 | `p_lib.httpTimeout` | int | `10` | 1 to 60 |  | HTTP timeout (seconds) |
 | `p_lib.httpMaxBytes` | int | `1048576` | 1024 to 8388608 |  | Largest accepted HTTP response (bytes) |
 | `p_lib.httpPerMinute` | int | `30` | 1 to 600 |  | HTTP requests per minute and per addon |
+| `p_lib.httpBackend` | enum | `"auto"` | auto, reqwest, chttp, gmod |  | HTTP backend (auto uses gmsv_reqwest or gmsv_chttp when installed) |
 | `p_lib.imageHosts` | list | `[]` |  | yes | Hosts players may download images from |
 | `p_lib.imageMaxBytes` | int | `2097152` | 16384 to 8388608 | yes | Largest downloaded image (bytes) |
+| `p_lib.addonImageHosts` | bool | `true` |  | yes | Allow the image hosts declared by addons (see p_lib hosts) |
 
 ## Items (pack)
 

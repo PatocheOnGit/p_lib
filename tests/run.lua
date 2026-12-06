@@ -1,4 +1,9 @@
-package.path = "tests/?.lua;tools/lib/?.lua;" .. package.path
+-- Offline tests in the Garry's Mod simulator.
+-- p_lib itself:  luajit tests/run.lua [filter]
+-- Your addon:    luajit ../p_lib/tests/run.lua --addon . [filter]   (from your addon's folder, specs in tests/spec/)
+local ROOT = (arg[0] or ""):match("^(.-)[/\\]?tests[/\\]run%.lua$") or ""
+local PREFIX = ROOT ~= "" and (ROOT .. "/") or ""
+package.path = PREFIX .. "tests/?.lua;" .. PREFIX .. "tools/lib/?.lua;" .. package.path
 
 local fs = require("fs")
 
@@ -91,10 +96,32 @@ function expect(value)
     return e
 end
 
-local filter = arg[1]
+local filter
+local addons = {}
+do
+    local i = 1
+    while arg[i] do
+        if arg[i] == "--addon" and arg[i + 1] then
+            addons[#addons + 1] = arg[i + 1] == "." and "" or (arg[i + 1]:gsub("[/\\]$", "") .. "/")
+            i = i + 2
+        else
+            filter = arg[i]
+            i = i + 1
+        end
+    end
+end
+
+-- Read by mocks.world: where p_lib lives and which addons are tested.
+PLIB_TEST = { prefix = PREFIX, addons = addons }
+
 local files = {}
-for _, path in ipairs(fs.walk("tests/spec")) do
-    if path:match("_spec%.lua$") and (not filter or path:find(filter, 1, true)) then files[#files + 1] = path end
+local specDirs = {}
+if #addons == 0 then specDirs[1] = PREFIX .. "tests/spec" end
+for _, addon in ipairs(addons) do specDirs[#specDirs + 1] = addon .. "tests/spec" end
+for _, dir in ipairs(specDirs) do
+    for _, path in ipairs(fs.walk(dir)) do
+        if path:match("_spec%.lua$") and (not filter or path:find(filter, 1, true)) then files[#files + 1] = path end
+    end
 end
 table.sort(files)
 

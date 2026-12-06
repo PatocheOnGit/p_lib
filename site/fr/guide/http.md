@@ -34,6 +34,10 @@ Règles appliquées à chaque requête :
 
 `Http.Discord` vérifie l'URL du webhook, coupe le message à 2000 caractères et désactive les mentions.
 
+## Moteur
+
+Quand le module binaire [gmsv_reqwest](https://github.com/WilliamVenner/gmsv_reqwest) ou [gmsv_chttp](https://github.com/timschumi/gmod-chttp) est installé sur le serveur, les requêtes passent par lui (meilleure prise en charge de TLS, erreurs plus claires) ; sinon par le `HTTP` de GMod. `p_lib.httpBackend` en impose un (`auto`, `reqwest`, `chttp`, `gmod`) et `p_lib hosts` indique celui qui est utilisé.
+
 ## Images pour les joueurs (client)
 
 ```lua
@@ -44,3 +48,14 @@ end)
 ```
 
 Les hôtes doivent figurer dans `p_lib.imageHosts` (vide par défaut). Seuls les vrais fichiers PNG et JPEG jusqu'à `p_lib.imageMaxBytes` sont gardés, en cache dans `data/p_lib/images/`.
+
+### Hôtes déclarés par un addon
+
+Un addon qui a besoin de son propre hôte d'images (un CDN d'emojis, par exemple) le déclare une fois, dans un fichier partagé :
+
+```lua
+A.Images.Hosts({ "cdn.example.org" })                                     -- crée le réglage my_addon.imageHosts
+A.Images.Get("https://cdn.example.org/a.png"):Then(function(img) end)     -- client
+```
+
+Le propriétaire du serveur voit et modifie cette liste dans le menu, coupe d'un coup les listes de tous les addons avec `p_lib.addonImageHosts`, et `p_lib hosts` liste tous les hôtes que le serveur et les joueurs peuvent joindre.

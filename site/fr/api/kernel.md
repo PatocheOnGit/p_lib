@@ -22,6 +22,7 @@ description: "API du noyau de p_lib en GLua : outils UTF-8, journaux, versions s
 | `Identity(subject)` | `steamid, name` d'un joueur ou de la console |
 | `Date(timestamp)` | `YYYY-MM-DD HH:MM:SS` |
 | `IsSteamID64(text)`, `ToSteamID64(text)` | |
+| `Platform()`, `BinaryModule(name)` | `win32 win64 linux linux64 osx64` ; nom du fichier que `require(name)` cherche dans `lua/bin` |
 | `SplitArgs(text)` | mots, guillemets respectés |
 | `Protect(label, fn, ...)` | exécute `fn` avec `xpcall`, journalise les erreurs ; renvoie `ok, ...` |
 | `RunHook(event, ...)` | `hook.Run` protégé |
@@ -77,4 +78,4 @@ limit:Reset(ply)
 | `PLib.Loader.timings` | `{ total, phases = { { name, ms } }, files = { { path, ms } } }` |
 | `PLib.Build` | `"dev"`, ou l'id de build d'une release |
 | `PLib.Ready` | `true` une fois le chargement terminé ; hook `PLib.Ready` |
-| `PLib.VERSION` | `"1.0.0"` |
+| `PLib.VERSION` | `"1.1.0"` |

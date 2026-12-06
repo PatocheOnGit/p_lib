@@ -32,8 +32,8 @@ S.Commands.Add("status", {
     privilege = "status",
     help = "commands.help.status",
     run = function(ctx)
-        reply(ctx, string.format("p_lib %s | storage: %s | CAMI: %s | net messages: %d | config keys: %d",
-            PLib.VERSION, SERVER and tostring(PLib.Storage.sharedName) or "-", PLib.Perm.UsesCAMI() and "yes" or "no",
+        reply(ctx, string.format("p_lib %s | %s | storage: %s | CAMI: %s | net messages: %d | config keys: %d",
+            PLib.VERSION, Util.Platform(), SERVER and tostring(PLib.Storage.sharedName) or "-", PLib.Perm.UsesCAMI() and "yes" or "no",
             Util.Count(PLib.Net.messages), #Config.order))
         for _, entry in ipairs(Addons.Status()) do
             reply(ctx, string.format("  %-24s %-10s %-8s %6.1f ms  %s", entry.id, entry.version, entry.state, entry.ms, entry.reason or ""))

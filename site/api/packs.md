@@ -23,7 +23,10 @@ Capabilities: see [Integrations](/guide/integrations#capabilities-and-adapters).
 | `Http.JSON(response)` | sv | bounded decode |
 | `A.Http.Request/Get/PostJSON/Discord/JSON` | sv | same, limited per addon |
 | `Http.ParseURL(url)`, `HostMatches(host, pattern)`, `Allowed(url, list)`, `ImageKind(data)` | sh | |
-| `PLib.Images.Get(url)` → promise `{ material, path, asset }`, `Images.Clear()` | cl | |
+| `Http.Backend()` → `fn, name` | sv | `reqwest`, `chttp` or `gmod` (setting `p_lib.httpBackend`) |
+| `PLib.Images.Get(url, { hosts })` → promise `{ material, path, asset }`, `Images.Clear()` | cl | `hosts`: extra allowed hosts |
+| `A.Images.Hosts(list)`, `A.Images.AllowedHosts()` | sh | the addon's own image hosts (`<id>.imageHosts`, off with `p_lib.addonImageHosts`) |
+| `A.Images.Get(url)` | cl | download from p_lib's or the addon's hosts |
 
 ## data
 

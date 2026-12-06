@@ -146,9 +146,13 @@ return function(realm, base)
     function base:Add(name) return realm.createPanel(name, self) end
     function base:InvalidateLayout(now) if now and self.PerformLayout then self:PerformLayout(self._w, self._h) end end
     function base:GetValue() return self._value or "" end
-    function base:SetValue(v) self._value = v end
+    function base:SetValue(v)
+        self._value, self._text = v, type(v) == "string" and v or self._text
+        if self.OnValueChange then self:OnValueChange(v) end
+    end
     function base:GetText() return self._text or "" end
-    function base:SetText(v) self._text = v end
+    function base:SetText(v) self._text, self._value = v, v end
+    function base:CursorPos() return realm.cursor and realm.cursor[1] or 0, realm.cursor and realm.cursor[2] or 0 end
     function base:GetClassName() return self._class end
     function base:SetAlpha(a) self._alpha = a end
     function base:GetAlpha() return self._alpha or 255 end

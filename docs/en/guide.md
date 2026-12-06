@@ -100,7 +100,7 @@ A.Net.RegisterRequest("balance", { privilege = "use", rate = { 5, 2 }, reply = {
 A.Net.Answer("balance", function(ply) return true, { money = 42 } end)   -- or return false, "my_addon.error_key"
 ```
 
-Codecs: `u8 u16 u32 i8 i16 i32 bool float double vec ang ent color str steamid data list json` (`json` only from server to client). Invalid, oversized, too frequent or unauthorized messages are dropped before your handler and counted (`PLib.Net.AbuseCount`).
+Codecs: `u8 u16 u32 i8 i16 i32 bool float double vec ang ent player color str steamid data list json` (`json` only from server to client). Invalid, oversized, too frequent or unauthorized messages are dropped before your handler and counted (`PLib.Net.AbuseCount`).
 
 ## 5. Storage and data
 

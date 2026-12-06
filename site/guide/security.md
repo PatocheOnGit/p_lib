@@ -14,7 +14,7 @@ p_lib applies these rules for you; follow them in your own code.
 6. **Permissions fail closed.** An unknown or pending answer is a refusal.
 7. **SQL only through the declarative API**: parameters everywhere, no string building.
 8. **Web pages**: strict CSP, escaped text, one entry point, schema-checked handlers. The page is untrusted.
-9. **No outgoing calls by default.** HTTP, image downloads and audio streams are off until the owner allows hosts; a player never chooses a URL.
+9. **No outgoing calls by default.** HTTP, image downloads and audio streams are off until the owner allows hosts; a player never chooses a URL. Addons may declare their own image hosts: `p_lib hosts` lists them and `p_lib.addonImageHosts` turns them off.
 10. **Downloaded content is checked**: allowed host, size cap, real PNG or JPEG.
 
 Text received from players is cleaned (`PLib.Util.Sanitize`): control characters, bidirectional overrides and zero-width characters are removed, invalid UTF-8 is refused.

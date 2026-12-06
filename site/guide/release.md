@@ -6,7 +6,7 @@ description: "Ship a Garry's Mod addon built on p_lib: checks, Workshop content,
 
 ## Before releasing
 
-1. `luajit tools/check.lua`: static check.
+1. `luajit ../p_lib/tools/check.lua --root lua`: static check, then `luajit ../p_lib/tests/run.lua --addon .`: offline tests ([Testing](./testing)).
 2. Your suites pass in game: `p_lib test my_addon all`.
 3. Web bundles are up to date: `node web/build.mjs --check` (or rebuild them).
 4. Every language file has the same keys as `en.lua`.

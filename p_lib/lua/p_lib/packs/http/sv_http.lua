@@ -39,10 +39,38 @@ local function refuse(promise, reason)
     return promise
 end
 
+-- Drop-in replacements of HTTP, used when their binary module is installed: gmsv_reqwest, then gmsv_chttp.
+local BACKENDS = {
+    reqwest = function()
+        if not reqwest and util.IsBinaryModuleInstalled and util.IsBinaryModuleInstalled("reqwest") then pcall(require, "reqwest") end
+        return reqwest
+    end,
+    chttp = function()
+        if not CHTTP and util.IsBinaryModuleInstalled and util.IsBinaryModuleInstalled("chttp") then pcall(require, "chttp") end
+        return CHTTP
+    end,
+    gmod = function() return HTTP end,
+}
+
+local chosen
+function Http.Backend()
+    local wanted = Config.Get("p_lib.httpBackend")
+    if chosen and chosen.wanted == wanted then return chosen.fn, chosen.name end
+    local order = wanted == "auto" and { "reqwest", "chttp", "gmod" } or { wanted, "gmod" }
+    for _, name in ipairs(order) do
+        local fn = BACKENDS[name]()
+        if type(fn) == "function" then
+            chosen = { wanted = wanted, fn = fn, name = name }
+            return fn, name
+        end
+    end
+end
+
 local function send(opts, promise, parsed)
     local maxBytes = Config.Get("p_lib.httpMaxBytes")
     local started = SysTime()
-    local ok = HTTP({
+    local request = Http.Backend()
+    local ok = request({
         url = opts.url,
         method = opts.method,
         headers = opts.headers,

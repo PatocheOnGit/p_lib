@@ -4,13 +4,27 @@ local FakePlayer = require("mocks.player")
 local World = {}
 World.__index = World
 
+function World.Prefix()
+    return PLIB_TEST and PLIB_TEST.prefix or ""
+end
+
+-- p_lib and the Lab, or p_lib and the addons given with --addon.
+function World.DefaultRoots()
+    local prefix = World.Prefix()
+    local addons = PLIB_TEST and PLIB_TEST.addons or {}
+    if #addons == 0 then return { prefix .. "p_lib/lua/", prefix .. "p_lib_lab/lua/" } end
+    local roots = { prefix .. "p_lib/lua/" }
+    for _, addon in ipairs(addons) do roots[#roots + 1] = addon .. "lua/" end
+    return roots
+end
+
 local AUTORUN = "autorun/p_lib_init.lua"
 
 function World.new(opts)
     opts = opts or {}
     local self = setmetatable({
         time = 0,
-        roots = opts.roots or { "p_lib/lua/", "p_lib_lab/lua/" },
+        roots = opts.roots or World.DefaultRoots(),
         pool = {},
         sent = {},
         queue = {},
@@ -24,7 +38,7 @@ function World.new(opts)
         solids = {},
         screen = opts.screen or { 1920, 1080 },
         contentMounted = opts.content ~= false,
-        contentRoot = "p_lib/",
+        contentRoot = World.Prefix() .. "p_lib/",
         logs = {},
         errors = {},
         verbose = os.getenv("PLIB_VERBOSE") ~= nil,

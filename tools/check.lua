@@ -1,10 +1,49 @@
--- Static checks for every Lua file of p_lib and p_lib_lab.
--- Usage (from the p_lib project folder): luajit tools/check.lua [--globals]
-package.path = "tools/lib/?.lua;" .. package.path
+-- Static checks for every Lua file of p_lib and p_lib_lab, or of your own addon.
+-- Usage: luajit tools/check.lua [--root <folder>]... [--global <Name>]... [--allow <api>=<path part>]... [--globals]
+--   --root     folders to check instead of p_lib/lua and p_lib_lab/lua (e.g. --root ../my_addon/lua)
+--   --global   another global your addon may write (only PLib by default)
+--   --allow    let one file use a banned API, e.g. --allow http.Fetch=cl_emoji.lua
+--   --globals  print every global read, to spot typos
+local here = (arg[0] or ""):match("^(.*)[/\\]") or "."
+package.path = here .. "/lib/?.lua;" .. package.path
 local fs = require("fs")
 
 local ROOTS = { "p_lib/lua", "p_lib_lab/lua" }
 local ALLOWED_GLOBALS = { PLib = true }
+local ALLOW = {}
+local PRINT_GLOBALS = false
+
+do
+    local roots, i = {}, 1
+    while arg[i] do
+        local flag, value = arg[i], arg[i + 1]
+        if flag == "--globals" then
+            PRINT_GLOBALS = true
+            i = i + 1
+        elseif flag == "--root" and value then
+            roots[#roots + 1] = value
+            i = i + 2
+        elseif flag == "--global" and value then
+            ALLOWED_GLOBALS[value] = true
+            i = i + 2
+        elseif flag == "--allow" and value and value:find("=", 1, true) then
+            local api, part = value:match("^(.-)=(.+)$")
+            ALLOW[#ALLOW + 1] = { api = api, part = part }
+            i = i + 2
+        else
+            print("unknown argument: " .. tostring(flag))
+            os.exit(2)
+        end
+    end
+    if #roots > 0 then ROOTS = roots end
+end
+
+local function allowed(path, label)
+    for _, rule in ipairs(ALLOW) do
+        if label:find(rule.api, 1, true) and path:find(rule.part, 1, true) then return true end
+    end
+    return false
+end
 
 local BANNED = {
     { "SendLua%s*%(", "SendLua" },
@@ -46,7 +85,7 @@ for _, root in ipairs(ROOTS) do
             if text:find("\r") then fail(path, "CRLF line endings") end
             local generated = text:find(GENERATED) ~= nil
             for _, rule in ipairs(BANNED) do
-                local exempt = (generated and rule.web) or (rule.pack and path:find(rule.pack, 1, true))
+                local exempt = (generated and rule.web) or (rule.pack and path:find(rule.pack, 1, true)) or allowed(path, rule[2])
                 if not exempt and text:find(rule[1]) then fail(path, "banned API: " .. rule[2]) end
             end
             local chunk, err = loadstring(text, "@" .. path)
@@ -65,7 +104,7 @@ for _, root in ipairs(ROOTS) do
     end
 end
 
-if arg[1] == "--globals" then
+if PRINT_GLOBALS then
     local names = {}
     for name in pairs(reads) do names[#names + 1] = name end
     table.sort(names)

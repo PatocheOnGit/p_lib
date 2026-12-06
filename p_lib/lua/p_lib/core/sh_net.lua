@@ -107,6 +107,39 @@ codecs.ent = {
     check = accept,
 }
 
+-- A player as its entity index, on just enough bits for the server's slot count (8 on a 128-slot server).
+-- Anything that is not a valid player is refused, unless the field is optional: then it reads as NULL.
+local cachedPlayerBits
+local function playerBits()
+    if cachedPlayerBits then return cachedPlayerBits end
+    local slots = game.MaxPlayers and game.MaxPlayers() or 128
+    local bits, largest = 1, 1
+    while largest < slots do
+        bits = bits + 1
+        largest = largest * 2 + 1
+    end
+    cachedPlayerBits = bits
+    return bits
+end
+
+codecs.player = {
+    bits = function() return playerBits() end,
+    write = function(v)
+        local index = (IsValid(v) and v:IsPlayer()) and v:EntIndex() or 0
+        net.WriteUInt(index, playerBits())
+    end,
+    read = function()
+        local index = net.ReadUInt(playerBits())
+        if index == 0 then return NULL end
+        return Entity(index)
+    end,
+    check = function(f, v)
+        if IsValid(v) and v:IsPlayer() then return true, v end
+        if f.optional then return true, NULL end
+        return false
+    end,
+}
+
 codecs.color = {
     bits = function() return 32 end,
     write = function(v)

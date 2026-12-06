@@ -116,6 +116,7 @@ function Realm.new(world, isServer, owner)
         received = {},
         notices = {},
         sounds = {},
+        gameUI = {},
     }, Realm)
     local base = {}
     for _, name in ipairs(STD) do base[name] = _G[name] end
@@ -184,6 +185,49 @@ function Realm:installCore(base)
     base.isvector = function(v) return getmetatable(v) == M3.VectorMeta end
     base.Color = function(r, g, b, a) return { r = r, g = g, b = b, a = a or 255 } end
     base.color_white = base.Color(255, 255, 255)
+    base.color_black = base.Color(0, 0, 0)
+    base.color_transparent = base.Color(255, 255, 255, 0)
+    base.isentity = function(v) return v == NULL or (type(v) == "table" and type(v.EntIndex) == "function") end
+    base.FrameNumber = function() return math.floor(world.time * 66) end
+    base.GetTimeoutInfo = function()
+        local timeout = world.timeout or {}
+        return timeout[1] == true, timeout[2] or 0
+    end
+    base.GetHostName = function() return world.hostname or "Garry's Mod" end
+    base.RunGameUICommand = function(command) self.gameUI[#self.gameUI + 1] = command end
+    base.sound = {
+        Play = function() end,
+        PlayFile = function(_, _, callback) if callback then callback(nil, 0, "simulator") end end,
+        PlayURL = function(_, _, callback) if callback then callback(nil, 0, "simulator") end end,
+    }
+    base.jit = setmetatable({ arch = world.arch or "x64", os = "Linux" }, { __index = jit })
+    base.system = { IsWindows = function() return false end, IsLinux = function() return true end, IsOSX = function() return false end }
+    local function sortedPairs(t, keys)
+        local i = 0
+        return function()
+            i = i + 1
+            local key = keys[i]
+            if key ~= nil then return key, t[key] end
+        end
+    end
+    base.SortedPairs = function(t, desc)
+        local keys = {}
+        for k in pairs(t) do keys[#keys + 1] = k end
+        table.sort(keys, function(a, b)
+            if desc then return tostring(a) > tostring(b) end
+            return tostring(a) < tostring(b)
+        end)
+        return sortedPairs(t, keys)
+    end
+    base.SortedPairsByValue = function(t, desc)
+        local keys = {}
+        for k in pairs(t) do keys[#keys + 1] = k end
+        table.sort(keys, function(a, b)
+            if desc then return t[a] > t[b] end
+            return t[a] < t[b]
+        end)
+        return sortedPairs(t, keys)
+    end
     base.CurTime = function() return world.time end
     base.SysTime = function() return world.time end
     base.RealTime = function() return world.time end
@@ -214,6 +258,7 @@ function Realm:installCore(base)
         Compress = compress,
         Decompress = decompress,
         CRC = function(s) return tostring(crc32(s)) end,
+        IsBinaryModuleInstalled = function() return false end,
         SteamIDTo64 = function(sid)
             local y, z = sid:match("^STEAM_%d:([01]):(%d+)$")
             if not y then return "0" end
@@ -224,6 +269,8 @@ function Realm:installCore(base)
         SinglePlayer = function() return false end,
         IsDedicated = function() return true end,
         GetMap = function() return "gm_construct" end,
+        MaxPlayers = function() return world.maxPlayers or 128 end,
+        GetIPAddress = function() return world.address or "loopback" end,
     }
     base.engine = { GetAddons = function() return {} end }
     base.team = {
@@ -774,7 +821,7 @@ function Realm:installClient(base)
     self.fonts, self.legacy = {}, {}
     require("mocks.client_ui")(self, base)
     base.LocalPlayer = function() return owner end
-    base.chat = { AddText = function(...) self:log("chat: " .. concat(...)) end }
+    base.chat = { AddText = function(...) self:log("chat: " .. concat(...)) end, PlaySound = function() end }
     base.notification = { AddLegacy = function(text, kind) self.notices[#self.notices + 1] = { text = text, kind = kind } end, AddProgress = function() end, Kill = function() end }
     base.CreateConVar("gmod_language", self.world.clientLanguage[owner] or "en", 0)
 end

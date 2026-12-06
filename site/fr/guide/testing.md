@@ -37,7 +37,28 @@ Les suites sans `realm` s'exécutent des deux côtés. Lancez-les en jeu avec `p
 
 ## Hors jeu
 
-Le dépôt de p_lib contient un simulateur de Garry's Mod (`tests/mocks/`) : realms, net, timers, hooks, joueurs, entités, fichiers, panneaux. `luajit tests/run.lua` démarre p_lib et le Lab dedans et exécute chaque suite sur un serveur et sur des clients, plus des specs écrites directement contre le simulateur (`tests/spec/*.lua`). Ajoutez le dossier de votre addon aux racines et lancez vos suites comme le fait `tests/spec/lab_spec.lua`.
+Le dépôt de p_lib contient un simulateur de Garry's Mod (`tests/mocks/`) : realms, net, timers, hooks, joueurs, entités, fichiers, panneaux. `luajit tests/run.lua` démarre p_lib et le Lab dedans et exécute chaque suite sur un serveur et sur des clients, plus des specs écrites directement contre le simulateur (`tests/spec/*.lua`). 
+
+Pour votre propre addon, écrivez des specs dans `tests/spec/*_spec.lua` et lancez-les depuis le dossier de l'addon, avec p_lib à côté :
+
+```
+luajit ../p_lib/tests/run.lua --addon .
+```
+
+```lua
+-- my_addon/tests/spec/shop_spec.lua
+local helpers = require("helpers")
+
+describe("shop", function()
+    it("sells an apple", function()
+        local w, PLib = helpers.world()               -- p_lib et votre addon, serveur et clients
+        local ply = w:AddPlayer({ name = "Alice" })
+        w:Advance(1)
+        expect(PLib.Get("my_addon") ~= nil):toBe(true)
+        helpers.noFailures(w)                          -- erreurs Lua et erreurs attrapées et journalisées par p_lib
+    end)
+end)
+```
 
 ## Benchmarks
 
@@ -49,3 +70,5 @@ PLib.Bench.Report("my_addon.expensive", result)                       -- { itera
 ## Vérification statique
 
 `luajit tools/check.lua` vérifie chaque fichier Lua du dépôt : syntaxe, aucune globale écrite sauf `PLib`, API interdites (`RunString`, `CompileString`, `SendLua`, `BroadcastLua`, `net.ReadTable`, `net.ReadType`, `SetAllowLua(true)`, variables NW2...), ni BOM, ni CRLF, ni caractères de contrôle.
+
+Pour votre addon : `luajit ../p_lib/tools/check.lua --root lua`. Ajoutez `--global MyAddon` s'il écrit sa propre globale, et `--allow http.Fetch=cl_file.lua` pour une exception voulue dans un fichier.

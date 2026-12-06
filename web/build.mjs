@@ -45,7 +45,7 @@ const JS_RULES = [
 	[/\beval\s*\(/, "eval"],
 	[/new\s+Function\s*\(/, "new Function"],
 	[/\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource/, "network access (go through the Lua bridge)"],
-	[/\.(at|findLast|findLastIndex)\s*\(|structuredClone|Object\.hasOwn\b|replaceAll\s*\(/, "API missing in Chromium 86"],
+	[/\.(at|findLast|findLastIndex)\s*\(|structuredClone|Object\.hasOwn\b|replaceAll\s*\(|Promise\.any\b|AggregateError|WeakRef\b|FinalizationRegistry|Intl\.DisplayNames/, "API missing in Chromium 80 (Linux and macOS 64-bit clients)"],
 ];
 
 const CSS_RULES = [
@@ -173,7 +173,7 @@ async function compile(esbuild, target, entry) {
 		write: false,
 		outdir: "out",
 		format: "iife",
-		target: "chrome86",
+		target: "chrome80",
 		minify: true,
 		charset: "ascii",
 		legalComments: "none",
@@ -188,6 +188,8 @@ async function compile(esbuild, target, entry) {
 		if (file.path.endsWith(".js")) js = file.text;
 		else if (file.path.endsWith(".css")) css = file.text;
 	}
+	const late = js.match(/\?\?=|\|\|=|&&=/);
+	if (late) throw new Error(`output contains "${late[0]}", which Chromium 80 cannot parse`);
 	return { js, css };
 }
 
