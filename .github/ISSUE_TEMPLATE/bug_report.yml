@@ -1,0 +1,34 @@
+name: Bug report
+description: Something in p_lib does not work as documented.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: errors
+    attributes:
+      label: Errors and console output
+      description: Paste the Lua error and the output of `p_lib status` (server and client if relevant).
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: p_lib version
+      placeholder: "1.0.0 (release) or dev copy"
+    validations:
+      required: true
+  - type: input
+    id: gamemode
+    attributes:
+      label: Gamemode and admin mod
+      placeholder: "DarkRP 2.7, ULX"
+  - type: textarea
+    id: repro
+    attributes:
+      label: Smallest code that reproduces it
+      render: lua

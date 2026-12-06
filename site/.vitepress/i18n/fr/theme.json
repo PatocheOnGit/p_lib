@@ -1,0 +1,22 @@
+{
+	"outline": "Sur cette page",
+	"prev": "Page précédente",
+	"next": "Page suivante",
+	"lastUpdated": "Mis à jour le",
+	"returnToTop": "Retour en haut",
+	"menu": "Menu",
+	"appearance": "Thème",
+	"toLight": "Passer au thème clair",
+	"toDark": "Passer au thème sombre",
+	"language": "Changer de langue",
+	"notFound": "Page introuvable",
+	"backHome": "Retour à l'accueil",
+	"search": {
+		"button": "Rechercher",
+		"noResults": "Aucun résultat pour",
+		"reset": "Effacer",
+		"select": "choisir",
+		"navigate": "naviguer",
+		"close": "fermer"
+	}
+}

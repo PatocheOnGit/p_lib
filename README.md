@@ -1,12 +1,47 @@
-# p_lib
+<p align="center">
+  <a href="https://patocheongit.github.io/p_lib/"><img src="site/public/logo.png" alt="p_lib" width="128" height="128"></a>
+</p>
 
-**Documentation: https://patocheongit.github.io/p_lib/** (guide, API reference, examples; [llms.txt](https://patocheongit.github.io/p_lib/llms.txt) for AI assistants)
+<h1 align="center">p_lib</h1>
+
+<p align="center"><b>The shared library for Garry's Mod addons</b></p>
+
+<p align="center">
+  <a href="https://patocheongit.github.io/p_lib/"><img alt="Documentation" src="https://img.shields.io/badge/docs-online-4f8cff?style=flat-square"></a>
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3851389983"><img alt="Workshop subscribers" src="https://img.shields.io/steam/subscriptions/3851389983?style=flat-square&label=workshop&logo=steam&color=1d4ed8"></a>
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3851389983"><img alt="Workshop last update" src="https://img.shields.io/steam/update-date/3851389983?style=flat-square&label=updated&color=1d4ed8"></a>
+  <a href="https://github.com/PatocheOnGit/p_lib/releases"><img alt="Release" src="https://img.shields.io/github/v/release/PatocheOnGit/p_lib?style=flat-square&color=4f8cff"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/PatocheOnGit/p_lib?style=flat-square&color=4f8cff"></a>
+  <img alt="Garry's Mod" src="https://img.shields.io/badge/Garry%27s%20Mod-GLua-12151c?style=flat-square">
+  <a href="https://patocheongit.github.io/p_lib/llms.txt"><img alt="llms.txt" src="https://img.shields.io/badge/llms.txt-available-12151c?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="https://patocheongit.github.io/p_lib/">Documentation</a> ·
+  <a href="https://patocheongit.github.io/p_lib/fr/">Documentation en français</a> ·
+  <a href="https://patocheongit.github.io/p_lib/guide/first-addon">First addon</a> ·
+  <a href="https://patocheongit.github.io/p_lib/api/">API</a> ·
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3851389983">Workshop</a>
+</p>
 
 A shared library for Garry's Mod addons: the plumbing every addon rewrites (loading, secure networking, settings, translations, permissions, storage, commands), a tested toolkit, world and gameplay tools, and two interface kits that share one design system: native Derma and HTML (Preact on GMod's Chromium).
 
 p_lib loads the addons built on it, in dependency order, with failures isolated. An addon is a manifest plus its files; p_lib gives it a context where every name is already prefixed.
 
 Personal library, MIT licensed. The model addon is `p_lib_lab`, which uses every feature and runs every test.
+
+## On the Steam Workshop
+
+| Item | What it is |
+|---|---|
+| [**p_lib**](https://steamcommunity.com/sharedfiles/filedetails/?id=3851389983) | The library. Every addon built on it needs it. |
+| [**p_lib Lab**](https://steamcommunity.com/sharedfiles/filedetails/?id=3851393586) | Every component, demo and test suite, in game. |
+
+### Built with p_lib
+
+| Addon | What it is |
+|---|---|
+| [**p_chat**](https://steamcommunity.com/sharedfiles/filedetails/?id=3851692689) | A modern chatbox that replaces the default one: markdown, emoji, private messages, autocomplete, badges and titles. |
 
 ## What is inside
 
@@ -22,7 +57,7 @@ Personal library, MIT licensed. The model addon is `p_lib_lab`, which uses every
 
 ## Install
 
-Server: subscribe the server collection to the p_lib Workshop item (or drop the `p_lib` folder in `garrysmod/addons/`), then the addons that use it. Never install two copies: p_lib reports a release and a development copy installed together.
+Server: add the [p_lib Workshop item](https://steamcommunity.com/sharedfiles/filedetails/?id=3851389983) to the server collection (or drop the `p_lib` folder in `garrysmod/addons/`), then the addons that use it. Never install two copies: p_lib reports a release and a development copy installed together.
 
 ```
 p_lib status          addons, versions, storage driver

@@ -1,122 +1,107 @@
-import { defineConfig, type HeadConfig } from "vitepress";
+import { defineConfig, type DefaultTheme, type HeadConfig } from "vitepress";
 import llmstxt from "vitepress-plugin-llms";
+import { messages, PREFIX, type Lang } from "./i18n";
 
 const SITE = "https://patocheongit.github.io/p_lib/";
 const REPO = "https://github.com/PatocheOnGit/p_lib";
 const NAME = "p_lib";
-const TAGLINE = "Shared Lua library for Garry's Mod addons";
-const DESCRIPTION = "p_lib is a free, open-source Lua (GLua) library for Garry's Mod addons: addon loader, secure networking, settings, translations, storage, gameplay tools, and native Derma and HTML (Preact) interface kits.";
+
+export const WORKSHOP = {
+	p_lib: "https://steamcommunity.com/sharedfiles/filedetails/?id=3851389983",
+	lab: "https://steamcommunity.com/sharedfiles/filedetails/?id=3851393586",
+	p_chat: "https://steamcommunity.com/sharedfiles/filedetails/?id=3851692689",
+};
+
+const TEXT = { en: messages.en.site, fr: messages.fr.site };
+
 const KEYWORDS = "Garry's Mod, GMod, GLua, Lua library, GMod addon, Garry's Mod addon development, DarkRP, Derma, DHTML, Preact, net library, gmod framework";
 
-function pageUrl(relativePath: string): string {
-	const path = relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
-	return SITE + path;
+// Sidebar structure: group key (labels in i18n/<lang>/sidebar.json "groups") and page links (labels in "pages").
+const GUIDE: [string, string[]][] = [
+	["introduction", ["/guide/", "/guide/install", "/guide/first-addon", "/guide/concepts"]],
+	["building", ["/guide/manifest", "/guide/context", "/guide/settings", "/guide/i18n", "/guide/networking", "/guide/storage", "/guide/commands", "/guide/world"]],
+	["interfaces", ["/guide/native-ui", "/guide/web-ui", "/guide/charts-palette"]],
+	["packs", ["/guide/packs", "/guide/items", "/guide/integrations", "/guide/bases", "/guide/screens", "/guide/http"]],
+	["quality", ["/guide/testing", "/guide/security", "/guide/performance", "/guide/release"]],
+];
+const API: [string, string[]][] = [
+	["api", ["/api/", "/api/kernel", "/api/toolkit", "/api/services", "/api/world", "/api/ui", "/api/web", "/api/packs", "/api/dev"]],
+	["reference", ["/reference/settings", "/reference/commands", "/reference/hooks"]],
+];
+const EXAMPLES: [string, string[]][] = [
+	["examples", ["/examples/", "/examples/hello", "/examples/shop", "/examples/zone-hud", "/examples/discord", "/examples/economy", "/examples/screen"]],
+];
+
+function groups(list: [string, string[]][], lang: Lang): DefaultTheme.SidebarItem[] {
+	const labels = messages[lang].sidebar as { groups: Record<string, string>; pages: Record<string, string> };
+	return list.map(([key, links]) => ({
+		text: labels.groups[key],
+		items: links.map((link) => ({ text: labels.pages[link] ?? link, link: PREFIX[lang] + link })),
+	}));
 }
 
-const SECTIONS: Record<string, string> = { guide: "Guide", api: "API reference", reference: "Reference", examples: "Examples" };
+function themeFor(lang: Lang): DefaultTheme.Config {
+	const t = TEXT[lang];
+	const prefix = PREFIX[lang];
+	const ui = messages[lang].theme;
+	return {
+		nav: [
+			{ text: t.nav.guide, link: prefix + "/guide/", activeMatch: "/guide/" },
+			{ text: t.nav.api, link: prefix + "/api/", activeMatch: "/api/|/reference/" },
+			{ text: t.nav.examples, link: prefix + "/examples/", activeMatch: "/examples/" },
+			{ text: t.nav.workshop, items: [
+				{ text: "p_lib", link: WORKSHOP.p_lib },
+				{ text: "p_lib Lab", link: WORKSHOP.lab },
+				{ text: t.nav.builtWith, items: [{ text: "p_chat", link: WORKSHOP.p_chat }] },
+			] },
+			{ text: "1.0.0", items: [{ text: t.nav.changelog, link: REPO + "/blob/main/CHANGELOG.md" }] },
+		],
+		sidebar: {
+			[prefix + "/guide/"]: groups(GUIDE, lang),
+			[prefix + "/api/"]: groups(API, lang),
+			[prefix + "/reference/"]: groups(API, lang),
+			[prefix + "/examples/"]: groups(EXAMPLES, lang),
+		},
+		editLink: { pattern: REPO + "/edit/main/site/:path", text: t.editLink },
+		footer: { message: t.footer, copyright: "p_lib" },
+		outline: { level: [2, 3], ...(ui ? { label: ui.outline } : {}) },
+		...(ui ? {
+			docFooter: { prev: ui.prev, next: ui.next },
+			lastUpdated: { text: ui.lastUpdated },
+			returnToTopLabel: ui.returnToTop,
+			sidebarMenuLabel: ui.menu,
+			darkModeSwitchLabel: ui.appearance,
+			lightModeSwitchTitle: ui.toLight,
+			darkModeSwitchTitle: ui.toDark,
+			langMenuLabel: ui.language,
+			notFound: { title: ui.notFound, linkText: ui.backHome },
+		} : {}),
+	};
+}
 
-const guide = [
-	{
-		text: "Introduction",
-		items: [
-			{ text: "What is p_lib", link: "/guide/" },
-			{ text: "Install (server owners)", link: "/guide/install" },
-			{ text: "Your first addon", link: "/guide/first-addon" },
-			{ text: "Core concepts", link: "/guide/concepts" },
-		],
-	},
-	{
-		text: "Building addons",
-		items: [
-			{ text: "Manifest", link: "/guide/manifest" },
-			{ text: "The addon context", link: "/guide/context" },
-			{ text: "Settings, preferences, permissions", link: "/guide/settings" },
-			{ text: "Translations", link: "/guide/i18n" },
-			{ text: "Networking", link: "/guide/networking" },
-			{ text: "Storage and data", link: "/guide/storage" },
-			{ text: "Commands", link: "/guide/commands" },
-			{ text: "World and gameplay", link: "/guide/world" },
-		],
-	},
-	{
-		text: "Interfaces",
-		items: [
-			{ text: "Native UI", link: "/guide/native-ui" },
-			{ text: "Web UI (HTML)", link: "/guide/web-ui" },
-			{ text: "Charts and palette", link: "/guide/charts-palette" },
-		],
-	},
-	{
-		text: "Packs",
-		items: [
-			{ text: "Overview", link: "/guide/packs" },
-			{ text: "Items and inventories", link: "/guide/items" },
-			{ text: "Integrations", link: "/guide/integrations" },
-			{ text: "Weapon and entity bases", link: "/guide/bases" },
-			{ text: "Screens on entities", link: "/guide/screens" },
-			{ text: "HTTP and images", link: "/guide/http" },
-		],
-	},
-	{
-		text: "Quality",
-		items: [
-			{ text: "Testing", link: "/guide/testing" },
-			{ text: "Security rules", link: "/guide/security" },
-			{ text: "Performance", link: "/guide/performance" },
-			{ text: "Shipping an addon", link: "/guide/release" },
-		],
-	},
-];
+function pageUrl(relativePath: string): string {
+	return SITE + relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
+}
 
-const api = [
-	{
-		text: "API reference",
-		items: [
-			{ text: "Overview", link: "/api/" },
-			{ text: "Kernel", link: "/api/kernel" },
-			{ text: "Toolkit", link: "/api/toolkit" },
-			{ text: "Services", link: "/api/services" },
-			{ text: "World", link: "/api/world" },
-			{ text: "Native UI", link: "/api/ui" },
-			{ text: "Web UI", link: "/api/web" },
-			{ text: "Packs", link: "/api/packs" },
-			{ text: "Tests and benchmarks", link: "/api/dev" },
-		],
-	},
-	{
-		text: "Reference",
-		items: [
-			{ text: "Settings", link: "/reference/settings" },
-			{ text: "Commands", link: "/reference/commands" },
-			{ text: "Hooks", link: "/reference/hooks" },
-		],
-	},
-];
+function langOf(relativePath: string): Lang {
+	return relativePath.startsWith("fr/") ? "fr" : "en";
+}
 
-const examples = [
-	{
-		text: "Examples",
-		items: [
-			{ text: "Overview", link: "/examples/" },
-			{ text: "Hello world", link: "/examples/hello" },
-			{ text: "Web shop with inventory", link: "/examples/shop" },
-			{ text: "Zone with a HUD", link: "/examples/zone-hud" },
-			{ text: "Discord logs", link: "/examples/discord" },
-			{ text: "Custom economy", link: "/examples/economy" },
-			{ text: "Interactive screen", link: "/examples/screen" },
-		],
-	},
-];
+function englishPath(relativePath: string): string {
+	return relativePath.replace(/^fr\//, "");
+}
 
 export default defineConfig({
 	title: NAME,
-	titleTemplate: ":title | p_lib, Garry's Mod Lua library",
-	description: DESCRIPTION,
+	description: TEXT.en.description,
 	base: "/p_lib/",
-	lang: "en-US",
 	cleanUrls: true,
 	lastUpdated: true,
 	sitemap: { hostname: SITE },
+	locales: {
+		root: { label: "English", lang: "en-US", titleTemplate: ":title | " + TEXT.en.titleSuffix, description: TEXT.en.description, themeConfig: themeFor("en") },
+		fr: { label: "Français", lang: "fr-FR", link: "/fr/", titleTemplate: ":title | " + TEXT.fr.titleSuffix, description: TEXT.fr.description, themeConfig: themeFor("fr") },
+	},
 	head: [
 		["link", { rel: "icon", type: "image/png", href: "/p_lib/logo.png" }],
 		["link", { rel: "apple-touch-icon", href: "/p_lib/logo.png" }],
@@ -125,17 +110,26 @@ export default defineConfig({
 		["meta", { name: "keywords", content: KEYWORDS }],
 		["meta", { name: "robots", content: "index, follow, max-image-preview:large" }],
 		["meta", { property: "og:site_name", content: "p_lib" }],
-		["meta", { property: "og:locale", content: "en_US" }],
 		["link", { rel: "alternate", type: "text/plain", title: "LLM-friendly documentation index", href: "/p_lib/llms.txt" }],
 	],
 	transformHead({ pageData }) {
-		const url = pageUrl(pageData.relativePath);
-		const isHome = pageData.relativePath === "index.md";
-		const title = isHome ? `${NAME}: ${TAGLINE}` : `${pageData.title} | p_lib, Garry's Mod Lua library`;
-		const description = pageData.description || DESCRIPTION;
+		const rel = pageData.relativePath;
+		const lang = langOf(rel);
+		const t = TEXT[lang];
+		const url = pageUrl(rel);
+		const en = pageUrl(englishPath(rel));
+		const fr = pageUrl("fr/" + englishPath(rel));
+		const isHome = englishPath(rel) === "index.md";
+		const title = isHome ? `${NAME}: ${t.tagline}` : `${pageData.title} | ${t.titleSuffix}`;
+		const description = pageData.description || t.description;
 		const image = SITE + "og.png";
 		const head: HeadConfig[] = [
 			["link", { rel: "canonical", href: url }],
+			["link", { rel: "alternate", hreflang: "en", href: en }],
+			["link", { rel: "alternate", hreflang: "fr", href: fr }],
+			["link", { rel: "alternate", hreflang: "x-default", href: en }],
+			["meta", { property: "og:locale", content: lang === "fr" ? "fr_FR" : "en_US" }],
+			["meta", { property: "og:locale:alternate", content: lang === "fr" ? "en_US" : "fr_FR" }],
 			["meta", { property: "og:type", content: isHome ? "website" : "article" }],
 			["meta", { property: "og:title", content: title }],
 			["meta", { property: "og:description", content: description }],
@@ -143,21 +137,22 @@ export default defineConfig({
 			["meta", { property: "og:image", content: image }],
 			["meta", { property: "og:image:width", content: "1200" }],
 			["meta", { property: "og:image:height", content: "630" }],
-			["meta", { property: "og:image:alt", content: "p_lib, the shared library for Garry's Mod addons" }],
+			["meta", { property: "og:image:alt", content: t.ogAlt }],
 			["meta", { name: "twitter:card", content: "summary_large_image" }],
 			["meta", { name: "twitter:title", content: title }],
 			["meta", { name: "twitter:description", content: description }],
 			["meta", { name: "twitter:image", content: image }],
 		];
+		const home = lang === "fr" ? SITE + "fr/" : SITE;
 		const graph: object[] = [];
 		if (isHome) {
 			graph.push(
-				{ "@type": "WebSite", "@id": SITE + "#website", url: SITE, name: NAME, description: DESCRIPTION, inLanguage: "en" },
+				{ "@type": "WebSite", "@id": home + "#website", url: home, name: NAME, description: t.description, inLanguage: lang },
 				{
 					"@type": "SoftwareSourceCode",
 					"@id": SITE + "#software",
 					name: NAME,
-					description: DESCRIPTION,
+					description: t.description,
 					url: SITE,
 					codeRepository: REPO,
 					programmingLanguage: ["Lua", "JavaScript"],
@@ -165,28 +160,29 @@ export default defineConfig({
 					license: "https://opensource.org/licenses/MIT",
 					version: "1.0.0",
 					keywords: KEYWORDS,
+					sameAs: [WORKSHOP.p_lib],
 					author: { "@type": "Person", name: "PatocheOnGit", url: "https://github.com/PatocheOnGit" },
 				},
 			);
 		} else {
-			const section = pageData.relativePath.split("/")[0];
+			const section = englishPath(rel).split("/")[0] as keyof typeof t.sections;
 			graph.push(
 				{
 					"@type": "TechArticle",
 					headline: pageData.title,
 					description,
 					url,
-					inLanguage: "en",
+					inLanguage: lang,
 					image,
-					isPartOf: { "@type": "WebSite", "@id": SITE + "#website", name: NAME, url: SITE },
+					isPartOf: { "@type": "WebSite", "@id": home + "#website", name: NAME, url: home },
 					about: { "@type": "SoftwareSourceCode", name: NAME, codeRepository: REPO },
 					...(pageData.lastUpdated ? { dateModified: new Date(pageData.lastUpdated).toISOString() } : {}),
 				},
 				{
 					"@type": "BreadcrumbList",
 					itemListElement: [
-						{ "@type": "ListItem", position: 1, name: NAME, item: SITE },
-						{ "@type": "ListItem", position: 2, name: SECTIONS[section] || section, item: SITE + section + "/" },
+						{ "@type": "ListItem", position: 1, name: NAME, item: home },
+						{ "@type": "ListItem", position: 2, name: t.sections[section] || section, item: home + section + "/" },
 						{ "@type": "ListItem", position: 3, name: pageData.title, item: url },
 					],
 				},
@@ -200,25 +196,33 @@ export default defineConfig({
 			llmstxt({
 				domain: "https://patocheongit.github.io",
 				title: "p_lib",
-				description: TAGLINE,
-				details: "p_lib is a Lua library for Garry's Mod (GMod) addons. Addons declare a manifest in lua/p_lib_addons/<id>.lua and get a context (PLib.Get(id)) with prefixed settings, network messages, storage, permissions, commands and translations. Optional modules: dev, ui (native Derma), web (Preact on GMod Chromium), world (zones, player state, input, clock, 3D2D) and packs (items, integrations, bases, screens, http, data). Source: https://github.com/PatocheOnGit/p_lib",
+				description: TEXT.en.tagline,
+				ignoreFiles: ["fr/**/*"],
+				details: "p_lib is a Lua library for Garry's Mod (GMod) addons. Addons declare a manifest in lua/p_lib_addons/<id>.lua and get a context (PLib.Get(id)) with prefixed settings, network messages, storage, permissions, commands and translations. Optional modules: dev, ui (native Derma), web (Preact on GMod Chromium), world (zones, player state, input, clock, 3D2D) and packs (items, integrations, bases, screens, http, data). Workshop: " + WORKSHOP.p_lib + " Source: " + REPO,
 			}),
 		],
 	},
 	themeConfig: {
 		logo: "/logo.png",
-		nav: [
-			{ text: "Guide", link: "/guide/", activeMatch: "/guide/" },
-			{ text: "API", link: "/api/", activeMatch: "/api/|/reference/" },
-			{ text: "Examples", link: "/examples/", activeMatch: "/examples/" },
-			{ text: "1.0.0", items: [{ text: "Changelog", link: "https://github.com/PatocheOnGit/p_lib/blob/main/CHANGELOG.md" }] },
+		socialLinks: [
+			{ icon: "github", link: REPO },
+			{ icon: { svg: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Steam Workshop</title><path fill="currentColor" d="M12 2 3 6.5v11L12 22l9-4.5v-11L12 2zm0 2.2 6.6 3.3L12 10.8 5.4 7.5 12 4.2zM5 9.1l6 3v7.6l-6-3V9.1zm8 10.6v-7.6l6-3v7.6l-6 3z"/></svg>' }, link: WORKSHOP.p_lib, ariaLabel: "Steam Workshop" },
 		],
-		sidebar: { "/guide/": guide, "/api/": api, "/reference/": api, "/examples/": examples },
-		socialLinks: [{ icon: "github", link: "https://github.com/PatocheOnGit/p_lib" }],
-		search: { provider: "local" },
-		editLink: { pattern: "https://github.com/PatocheOnGit/p_lib/edit/main/site/:path", text: "Edit this page on GitHub" },
-		outline: { level: [2, 3] },
-		footer: { message: "MIT licensed.", copyright: "p_lib" },
+		search: {
+			provider: "local",
+			options: {
+				locales: {
+					fr: { translations: {
+						button: { buttonText: messages.fr.theme.search.button, buttonAriaLabel: messages.fr.theme.search.button },
+						modal: {
+							noResultsText: messages.fr.theme.search.noResults,
+							resetButtonTitle: messages.fr.theme.search.reset,
+							footer: { selectText: messages.fr.theme.search.select, navigateText: messages.fr.theme.search.navigate, closeText: messages.fr.theme.search.close },
+						},
+					} },
+				},
+			},
+		},
 	},
 	markdown: { theme: { light: "github-light", dark: "github-dark" } },
 });

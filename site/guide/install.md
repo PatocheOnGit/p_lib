@@ -8,7 +8,7 @@ p_lib does nothing on its own: you install it because an addon needs it.
 
 ## On a server
 
-1. Add the **p_lib** Workshop item to your server collection (or copy the `p_lib` folder into `garrysmod/addons/`).
+1. Add the [**p_lib** Workshop item](https://steamcommunity.com/sharedfiles/filedetails/?id=3851389983) to your server collection (or copy the `p_lib` folder into `garrysmod/addons/`).
 2. Add the addons built on p_lib the same way.
 3. Restart the server. The console shows:
 
@@ -20,6 +20,10 @@ p_lib sends its own Workshop item to players (fonts and icons) through `resource
 
 ::: warning Keep a single copy
 Do not install p_lib twice (Workshop item and folder, or two versions). p_lib detects it and reports it in the console, to superadmins and in `p_lib status`.
+:::
+
+::: tip Try it
+[p_lib Lab](https://steamcommunity.com/sharedfiles/filedetails/?id=3851393586) shows every component and runs every test in game. [p_chat](https://steamcommunity.com/sharedfiles/filedetails/?id=3851692689), a full chatbox, is the first addon built on p_lib.
 :::
 
 ## Useful commands

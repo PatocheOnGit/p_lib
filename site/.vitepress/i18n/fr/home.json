@@ -1,0 +1,79 @@
+{
+	"eyebrow": "Bibliothèque Lua pour Garry's Mod",
+	"headline": "La bibliothèque partagée des addons Garry's Mod",
+	"lead": "Chargement, réseau sécurisé, réglages, traductions, stockage, outils de gameplay, et deux kits d'interface (natif et HTML) qui se ressemblent. Écrivez l'addon, pas la plomberie.",
+	"actions": {
+		"start": "Créer votre premier addon",
+		"api": "Référence de l'API",
+		"subscribe": "S'abonner sur le Workshop",
+		"github": "Code sur GitHub",
+		"open": "Voir sur le Workshop"
+	},
+	"stats": {
+		"components": "composants d'interface",
+		"modules": "modules et packs optionnels",
+		"tests": "fichiers de tests hors jeu",
+		"license": "licence"
+	},
+	"workshop": {
+		"title": "Sur le Workshop Steam",
+		"lead": "Ajoutez-les à la collection de votre serveur. p_lib ne fait rien tout seul : les addons construits dessus en ont besoin.",
+		"p_lib": "La bibliothèque. Requise par chaque addon construit dessus.",
+		"lab": "Chaque composant, chaque démo et chaque suite de tests, en jeu."
+	},
+	"built": {
+		"title": "Fait avec p_lib",
+		"badge": "Premier addon",
+		"p_chat": "Une chatbox moderne qui remplace celle de base : markdown, emojis, messages privés, autocomplétion, badges et titres. DarkRP, TTT et les mods admin continuent de fonctionner."
+	},
+	"features": {
+		"title": "Ce que vous obtenez",
+		"items": {
+			"loader": {
+				"title": "p_lib charge votre addon",
+				"text": "Un manifeste déclare vos fichiers, dépendances et modules. Ordre des dépendances, plages de versions, échecs isolés, pas de course entre autoruns."
+			},
+			"security": {
+				"title": "Sécurisé par défaut",
+				"text": "Messages réseau typés et bornés, limites de fréquence et privilèges vérifiés avant votre code, réglages validés par schéma. Le serveur décide toujours."
+			},
+			"settings": {
+				"title": "Réglages, traductions, permissions",
+				"text": "Réglages sauvegardés et répliqués, menu de réglages généré, préférences joueur, pluriels dans chaque langue, CAMI quand un mod admin est présent."
+			},
+			"nativeUi": {
+				"title": "Kit d'interface native",
+				"text": "Thèmes générés depuis une couleur, polices à l'échelle, icônes, formes arrondies, 24 composants, graphiques, notifications, palette de commandes."
+			},
+			"webUi": {
+				"title": "Kit d'interface HTML",
+				"text": "Applications Preact sur le Chromium de GMod avec un pont validé, une CSP stricte, avatars et modèles dans la page, serveur de dev avec rechargement."
+			},
+			"gameplay": {
+				"title": "Gameplay et packs",
+				"text": "Zones, état par joueur, maintien pour interagir, horloges synchronisées, 3D2D ; objets et inventaires, intégrations DarkRP et véhicules, bases d'armes, écrans."
+			}
+		}
+	},
+	"path": {
+		"title": "Par où commencer",
+		"items": {
+			"install": {
+				"title": "Installation",
+				"text": "Mettre p_lib sur un serveur."
+			},
+			"first": {
+				"title": "Votre premier addon",
+				"text": "60 lignes : un réglage, une commande, une requête, une fenêtre."
+			},
+			"concepts": {
+				"title": "Concepts de base",
+				"text": "Manifestes, realms, contextes, modules."
+			},
+			"api": {
+				"title": "Référence de l'API",
+				"text": "Chaque fonction, par module."
+			}
+		}
+	}
+}

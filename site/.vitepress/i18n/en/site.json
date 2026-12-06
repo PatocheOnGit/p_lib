@@ -1,0 +1,22 @@
+{
+	"tagline": "Shared Lua library for Garry's Mod addons",
+	"description": "p_lib is a free, open-source Lua (GLua) library for Garry's Mod addons: addon loader, secure networking, settings, translations, storage, gameplay tools, and native Derma and HTML (Preact) interface kits.",
+	"titleSuffix": "p_lib, Garry's Mod Lua library",
+	"ogAlt": "p_lib, the shared library for Garry's Mod addons",
+	"sections": {
+		"guide": "Guide",
+		"api": "API reference",
+		"reference": "Reference",
+		"examples": "Examples"
+	},
+	"nav": {
+		"guide": "Guide",
+		"api": "API",
+		"examples": "Examples",
+		"workshop": "Workshop",
+		"builtWith": "Built with p_lib",
+		"changelog": "Changelog"
+	},
+	"editLink": "Edit this page on GitHub",
+	"footer": "MIT licensed."
+}

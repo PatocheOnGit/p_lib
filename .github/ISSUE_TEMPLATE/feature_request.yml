@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest something p_lib could do for addons.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to build
+      description: The addon or feature, and what is missing or painful today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could look
+      description: An API sketch or an example of use, if you have one.
+      render: lua

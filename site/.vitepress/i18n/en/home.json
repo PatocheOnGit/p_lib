@@ -1,0 +1,79 @@
+{
+	"eyebrow": "Lua library for Garry's Mod",
+	"headline": "The shared library for Garry's Mod addons",
+	"lead": "Loading, secure networking, settings, translations, storage, gameplay tools, and two interface kits (native and HTML) that look the same. Write the addon, not the plumbing.",
+	"actions": {
+		"start": "Build your first addon",
+		"api": "API reference",
+		"subscribe": "Subscribe on the Workshop",
+		"github": "Source on GitHub",
+		"open": "View on the Workshop"
+	},
+	"stats": {
+		"components": "UI components",
+		"modules": "optional modules and packs",
+		"tests": "offline test files",
+		"license": "license"
+	},
+	"workshop": {
+		"title": "On the Steam Workshop",
+		"lead": "Add them to your server collection. p_lib does nothing on its own: addons built on it need it.",
+		"p_lib": "The library. Required by every addon built on it.",
+		"lab": "Every component, every demo and every test suite, in game."
+	},
+	"built": {
+		"title": "Built with p_lib",
+		"badge": "First addon",
+		"p_chat": "A modern chatbox that replaces the default one: markdown, emoji, private messages, autocomplete, badges and titles. It keeps DarkRP, TTT and admin mods working."
+	},
+	"features": {
+		"title": "What you get",
+		"items": {
+			"loader": {
+				"title": "p_lib loads your addon",
+				"text": "A manifest declares your files, dependencies and the modules you use. Dependency order, version ranges, isolated failures, no autorun race."
+			},
+			"security": {
+				"title": "Secure by default",
+				"text": "Typed and bounded network messages, rate limits and privileges checked before your handler, settings validated by schemas. The server always decides."
+			},
+			"settings": {
+				"title": "Settings, translations, permissions",
+				"text": "Saved and replicated settings, a generated settings hub, player preferences, plurals in every language, CAMI when an admin mod is present."
+			},
+			"nativeUi": {
+				"title": "Native UI kit",
+				"text": "Themes generated from one accent color, scaled fonts, icons, rounded shapes, 24 components, charts, toasts, a command palette."
+			},
+			"webUi": {
+				"title": "HTML UI kit",
+				"text": "Preact apps on GMod's Chromium with a validated bridge, a strict CSP, avatars and models inside the page, a dev server with live reload."
+			},
+			"gameplay": {
+				"title": "Gameplay tools and packs",
+				"text": "Zones, per-player state, hold-to-interact, synced clocks, 3D2D; items and inventories, DarkRP and vehicle integrations, weapon bases, screens."
+			}
+		}
+	},
+	"path": {
+		"title": "Start here",
+		"items": {
+			"install": {
+				"title": "Install",
+				"text": "Put p_lib on a server."
+			},
+			"first": {
+				"title": "Your first addon",
+				"text": "60 lines: a setting, a command, a request, a window."
+			},
+			"concepts": {
+				"title": "Core concepts",
+				"text": "Manifests, realms, contexts, modules."
+			},
+			"api": {
+				"title": "API reference",
+				"text": "Every function, by module."
+			}
+		}
+	}
+}

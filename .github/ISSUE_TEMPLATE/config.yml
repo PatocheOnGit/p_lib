@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://patocheongit.github.io/p_lib/
+    about: Guide, API reference and examples.
+  - name: Questions and ideas
+    url: https://github.com/PatocheOnGit/p_lib/discussions
+    about: Ask how to do something or share an addon built on p_lib.
