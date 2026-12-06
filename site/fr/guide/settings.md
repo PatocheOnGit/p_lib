@@ -1,9 +1,67 @@
 ---
-description: "Server settings, player preferences and permissions in Garry's Mod with p_lib: schemas, replication, settings hub, CAMI privileges, admin mod integration."
+description: "Réglages serveur, préférences joueur et permissions dans Garry's Mod avec p_lib : schémas, réplication, menu de réglages, privilèges CAMI, intégration aux mods admin."
 ---
 
-::: info Traduction en cours
-Cette page n'est pas encore traduite en français : voici la version anglaise.
-:::
+# Réglages, préférences, permissions
 
-<!--@include: ../../guide/settings.md{4,}-->
+## Réglages serveur
+
+```lua
+A.Config.Define("price", { category = "shop", type = "int", default = 50, min = 0, max = 100000, replicated = true })
+A.Config.Define("currency", { category = "shop", type = "string", maxLength = 8, default = "$", replicated = true })
+A.Config.Define("mode", { category = "shop", type = "enum", values = { "normal", "sale" }, default = "normal" })
+A.Config.Define("banned", { category = "shop", type = "list", of = { type = "string", maxLength = 32 }, maxItems = 64, default = {} })
+A.Config.Define("accent", { category = "look", type = "color", default = Color(79, 140, 255), replicated = true })
+
+local price = A.Config.Get("price")
+A.Config.OnChanged("price", "my_addon.cache", function(value, before) rebuildPrices() end)
+```
+
+- Le **serveur fait foi**. Les valeurs sont sauvegardées en base et survivent aux redémarrages.
+- `replicated = true` envoie la valeur à tous les joueurs (et seulement ces réglages) ; les réglages non répliqués ne quittent jamais le serveur.
+- Chaque valeur passe par son schéma : une mauvaise valeur venue d'une commande, du menu ou d'un import est refusée.
+- Priorité : valeur sauvegardée en base, puis `A.Config.Override(key, value)` dans votre code, puis la valeur par défaut.
+- Les propriétaires de serveur modifient les réglages dans le menu (`p_lib menu`) ou avec `p_lib config my_addon.price 75`. Il faut le privilège `my_addon.config`.
+
+Donnez un libellé à chaque réglage dans vos fichiers de langue sous `config.<key>` ; le menu l'affiche dans la langue du joueur.
+
+### Types de schéma {#schema-types}
+
+| Type | Options |
+|---|---|
+| `bool` | |
+| `int`, `number` | `min`, `max` |
+| `string` | `maxLength`, `minLength`, `pattern` (motif Lua), `raw` (sans nettoyage des caractères de contrôle) |
+| `enum` | `values` |
+| `list` | `of` (schéma des éléments), `maxItems`, `minItems`, `unique` |
+| `map` | `keys` (schéma des clés), `of` (schéma des valeurs), `maxItems` |
+| `struct` | `fields = { name = schema }` ; les champs peuvent avoir `default` ou `optional = true` ; les champs inconnus sont refusés |
+| `color` | `Color(r, g, b, a)` |
+| `steamid` | SteamID ou SteamID64, stocké en SteamID64 |
+| `vector` | `Vector` |
+
+Les mêmes schémas valident les champs réseau, les messages web, les données d'objets et les valeurs stockées : `PLib.Schema.Check(def, value)` renvoie `ok, normalized`.
+
+## Préférences joueur
+
+```lua
+A.Prefs.Define("compact", { type = "bool", default = false, help = "My addon: compact list" })
+A.Prefs.Define("volume", { type = "number", default = 0.8, min = 0, max = 1, help = "My addon: volume" })
+
+if A.Prefs.Get("compact") then ... end
+```
+
+Les préférences sont des convars client (`mad_compact`), sauvegardées par le jeu, validées par leur schéma et listées dans le menu sous « Mes préférences ». `userinfo = true` permet au serveur de les lire (`ply:GetInfoNum`).
+
+## Permissions
+
+```lua
+A.Perm.Register("sell", "admin", "Sell items to other players")   -- rang par défaut : user, admin ou superadmin
+
+if A.Perm.Has(ply, "sell") then ... end
+```
+
+- Avec un mod admin compatible CAMI, le privilège `my_addon.sell` y est déclaré et s'accorde comme les autres.
+- Sans CAMI, le rang par défaut s'applique, et `p_lib.permissionOverrides` le modifie (`{ "my_addon.sell": "superadmin" }`).
+- Une réponse inconnue signifie **non**. Côté client, `PLib.Perm.Has(LocalPlayer(), name)` utilise les privilèges envoyés par le serveur.
+- Dans les définitions réseau et les commandes, les privilèges s'écrivent en court (`privilege = "sell"`) et sont préfixés pour vous.
