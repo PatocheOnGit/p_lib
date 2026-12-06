@@ -42,6 +42,14 @@ vgui.Register("PLib.Checkbox", CHECK, "DButton")
 
 local SLIDER = {}
 
+-- Decimals shown for a step: 1 -> 0, 0.5 -> 1, 0.05 -> 2. Never negative, never -0 (string.format rejects "%.-0f").
+local function decimalsFor(step)
+    if not step or step <= 0 or step >= 1 then return 0 end
+    return math.min(6, math.ceil(-math.log10(step) - 1e-9)) + 0
+end
+
+SLIDER.DecimalsFor = decimalsFor
+
 function SLIDER:Init()
     self.min, self.max, self.step = 0, 1, 0.01
     self.value = 0
@@ -52,7 +60,7 @@ end
 
 function SLIDER:SetRange(minValue, maxValue, step)
     self.min, self.max, self.step = minValue, maxValue, step or self.step
-    self.decimals = math.max(0, math.ceil(-math.log10(self.step)))
+    self.decimals = decimalsFor(self.step)
     self:SetValue(self.value, true)
 end
 

@@ -60,6 +60,12 @@ Suite("p_lib_lab", "ui.components", { realm = "client" }, function(t)
     t:Near("slider snaps to its step", slider:GetValue(), 3.5)
     slider:SetValue(99)
     t:Near("slider clamps", slider:GetValue(), 10)
+    for _, case in ipairs({ { 1, 0 }, { 5, 0 }, { 0.5, 1 }, { 0.1, 1 }, { 0.05, 2 }, { 0.01, 2 }, { 0.001, 3 } }) do
+        slider:SetRange(0, 100, case[1])
+        t:Equal("slider decimals for step " .. case[1], slider.decimals, case[2])
+        local ok = pcall(string.format, "%." .. slider.decimals .. "f", 1)
+        t:Check("slider format for step " .. case[1], ok)
+    end
     local dropdown = vgui.Create("PLib.Dropdown")
     dropdown:SetOptions({ { value = 1, label = "one" }, { value = 2, label = "two" } })
     dropdown:SetValue(2, true)

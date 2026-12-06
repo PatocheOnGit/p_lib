@@ -45,7 +45,7 @@ function Format.Number(n, decimals, code)
     n = tonumber(n) or 0
     if n ~= n or n == math.huge or n == -math.huge then return tostring(n) end
     local locale = Format.Locale(code)
-    decimals = decimals or 0
+    decimals = math.min(20, math.max(0, math.floor(tonumber(decimals) or 0))) + 0
     local text = string.format("%." .. decimals .. "f", abs(n))
     local int, frac = string.match(text, "^(%d+)%.?(%d*)$")
     local out = group(int, locale.group)

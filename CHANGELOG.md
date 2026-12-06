@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `PLib.Slider` raised `invalid option '%.-' to 'format'` on every frame when its step was 1 or more (every integer setting in the settings hub), because the computed number of decimals could be `-0`.
+- Fixed: `PLib.Format.Number` now accepts negative, fractional or `-0` decimal counts instead of building an invalid format string.
+
 ## 1.0.0 (2026-12-05)
 
 First stable version.
