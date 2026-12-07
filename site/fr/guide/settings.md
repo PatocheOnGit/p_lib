@@ -41,6 +41,8 @@ return {
 
 `[""]` est le libellé du groupe lui-même : `mode = { [""] = "Mode", desc = "..." }` donne `config.mode` et `config.mode.desc`.
 
+Descriptions, libellés des choix, titres de catégories et `[""]` demandent p_lib 1.2 (`requires = { p_lib = "^1.2" }`) ; les versions précédentes n'affichent que le libellé.
+
 ### Types de schéma {#schema-types}
 
 | Type | Options |
@@ -81,7 +83,7 @@ Les joueurs voient le nom de votre addon en titre, puis un libellé et une descr
 | `hidden = true` | jamais listée (valeurs internes comme la position d'une fenêtre) |
 | `advanced = true` | listée seulement avec `developer 1` |
 
-Le nom technique de la convar n'est pas montré aux joueurs.
+Le nom technique de la convar n'est pas montré aux joueurs. Ces champs et phrases demandent p_lib 1.2 ; les versions précédentes les ignorent.
 
 ## Permissions
 

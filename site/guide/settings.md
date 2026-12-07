@@ -41,6 +41,8 @@ return {
 
 `[""]` is the label of the group itself: `mode = { [""] = "Mode", desc = "..." }` gives `config.mode` and `config.mode.desc`.
 
+Descriptions, choice labels, category headings and `[""]` need p_lib 1.2 (`requires = { p_lib = "^1.2" }`); older versions show the label only.
+
 ### Schema types
 
 | Type | Options |
@@ -81,7 +83,7 @@ Players see your addon's name as a heading, then a label and a description for e
 | `hidden = true` | never listed (internal values such as a saved window position) |
 | `advanced = true` | listed only with `developer 1` |
 
-The technical convar name is not shown to players.
+The technical convar name is not shown to players. These fields and phrases need p_lib 1.2; older versions ignore them.
 
 ## Permissions
 
