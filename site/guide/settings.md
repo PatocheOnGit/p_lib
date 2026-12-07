@@ -23,7 +23,23 @@ A.Config.OnChanged("price", "my_addon.cache", function(value, before) rebuildPri
 - Priority: value saved in the database, then `A.Config.Override(key, value)` from your code, then the default.
 - Server owners edit settings in the hub (`p_lib menu`) or with `p_lib config my_addon.price 75`. Editing needs the `my_addon.config` privilege.
 
-Label each setting in your language files under `config.<key>`; the hub shows the label in the player's language.
+Label each setting in your language files under `config.<key>`; the hub shows the label in the player's language. Optional extras, shown when they exist:
+
+- `config.<key>.desc`: a description under the label;
+- `config.<key>.<value>`: the label of each choice of an `enum` setting;
+- `config.category.<category>`: the heading of each category (the `category` field of the setting, `general` by default).
+
+```lua
+-- lua/my_addon/lang/en.lua
+return {
+    config = {
+        mode = { [""] = "Mode", desc = "How orders are processed.", fast = "Fast", safe = "Safe" },
+        category = { orders = "Orders" },
+    },
+}
+```
+
+`[""]` is the label of the group itself: `mode = { [""] = "Mode", desc = "..." }` gives `config.mode` and `config.mode.desc`.
 
 ### Schema types
 

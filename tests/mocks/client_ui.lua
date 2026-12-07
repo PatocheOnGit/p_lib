@@ -87,6 +87,8 @@ return function(realm, base)
         }
     end
 
+    base.CreateMaterial = function(name) return base.Material(name) end
+
     realm.panels = {}
     base.vgui = {
         Register = function(name, tbl, baseName)

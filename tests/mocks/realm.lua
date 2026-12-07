@@ -258,6 +258,7 @@ function Realm:installCore(base)
         Compress = compress,
         Decompress = decompress,
         CRC = function(s) return tostring(crc32(s)) end,
+        SHA256 = function(s) return string.rep(string.format("%08x", crc32(tostring(s))), 8) end,
         IsBinaryModuleInstalled = function() return false end,
         SteamIDTo64 = function(sid)
             local y, z = sid:match("^STEAM_%d:([01]):(%d+)$")
@@ -728,6 +729,10 @@ function Realm:installWorld(base)
     local V = M3.Vector
     local FakeEntity = require("mocks.entities")
     base.MASK_SOLID, base.MASK_PLAYERSOLID, base.MASK_VISIBLE, base.MASK_SHOT = 33570827, 33636363, 24705, 1174421507
+    base.MASK_OPAQUE, base.MASK_SOLID_BRUSHONLY, base.CONTENTS_SOLID, base.CONTENTS_MOVEABLE = 16513, 16395, 1, 16384
+    base.MOVETYPE_NONE, base.MOVETYPE_WALK, base.MOVETYPE_NOCLIP = 0, 2, 8
+    base.RENDERGROUP_OPAQUE, base.RENDERGROUP_TRANSLUCENT, base.RENDERMODE_NORMAL, base.RENDERMODE_TRANSCOLOR = 6, 7, 0, 4
+    base.vector_origin, base.angle_zero = V(0, 0, 0), M3.Angle(0, 0, 0)
     base.KEY_G, base.KEY_H, base.KEY_E = 17, 18, 15
     base.IsFirstTimePredicted = function() return true end
     base.VectorRand = function() return V(0, 0, 1) end
@@ -808,6 +813,7 @@ function Realm:installServer(base)
         QueryTyped = function() return {} end,
         Query = function() return {} end,
         LastError = function() return nil end,
+        TableExists = function(name) return world.sqlTables ~= nil and world.sqlTables[name] == true end,
         SQLStr = function(s) return "'" .. tostring(s):gsub("'", "''") .. "'" end,
     }
     base.resource = {

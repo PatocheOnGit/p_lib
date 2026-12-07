@@ -1,7 +1,7 @@
 return {
     id = "p_lib_lab",
     name = "p_lib Lab",
-    version = "1.1.0",
+    version = "1.2.0",
     prefix = "plab",
     command = "p_lib_lab",
     requires = { p_lib = "^1.0" },

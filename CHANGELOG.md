@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.0 (2026-12-07)
+
+Added:
+
+- Settings hub: settings are grouped under a heading per category, with an optional description under each label (`config.<key>.desc`) and readable labels for the choices of `enum` settings (`config.<key>.<value>`). Category headings come from `config.category.<category>`, then from p_lib's own labels.
+- `PLib.Table`: columns can hide on narrow windows (`minWidth`) or draw their own cells (`paint(row, x, y, w, h, hovered, selected)`); `VisibleColumns(width)`.
+- `PLib.TextEntry:SetLeadingIcon(name)`: an icon at the start of the field, for search boxes.
+- Translations: `[""]` in a language table is the label of the group itself, so `mode = { [""] = "Mode", desc = "..." }` gives `mode` and `mode.desc`.
+- Simulator: player methods used by admin addons (`IPAddress`, `OwnerSteamID64`, `EyeAngles`, `Freeze`, `SetMoveType`, `KillSilent`, `Kick`, god mode, model, bodygroups...), `util.SHA256`, `sql.TableExists`, `CreateMaterial`, `vector_origin`, `angle_zero`, and the `CONTENTS_*`, `MASK_*`, `MOVETYPE_*`, `RENDERGROUP_*`, `RENDERMODE_*` constants.
+
+Fixed:
+
+- `helpers.noFailures` and `World:Errors` missed addons that failed to load, so their tests passed.
+- A `[""]` key in a language table produced a key ending with a dot that was never found, with no warning.
+
 ## 1.1.0 (2026-12-06)
 
 Added:

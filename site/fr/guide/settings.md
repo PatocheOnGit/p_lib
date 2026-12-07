@@ -23,7 +23,23 @@ A.Config.OnChanged("price", "my_addon.cache", function(value, before) rebuildPri
 - Priorité : valeur sauvegardée en base, puis `A.Config.Override(key, value)` dans votre code, puis la valeur par défaut.
 - Les propriétaires de serveur modifient les réglages dans le menu (`p_lib menu`) ou avec `p_lib config my_addon.price 75`. Il faut le privilège `my_addon.config`.
 
-Donnez un libellé à chaque réglage dans vos fichiers de langue sous `config.<key>` ; le menu l'affiche dans la langue du joueur.
+Donnez un libellé à chaque réglage dans vos fichiers de langue sous `config.<key>` ; le menu l'affiche dans la langue du joueur. En option, affichés s'ils existent :
+
+- `config.<key>.desc` : une description sous le libellé ;
+- `config.<key>.<valeur>` : le libellé de chaque choix d'un réglage `enum` ;
+- `config.category.<catégorie>` : le titre de chaque catégorie (le champ `category` du réglage, `general` par défaut).
+
+```lua
+-- lua/my_addon/lang/fr.lua
+return {
+    config = {
+        mode = { [""] = "Mode", desc = "Comment les commandes sont traitées.", fast = "Rapide", safe = "Sûr" },
+        category = { orders = "Commandes" },
+    },
+}
+```
+
+`[""]` est le libellé du groupe lui-même : `mode = { [""] = "Mode", desc = "..." }` donne `config.mode` et `config.mode.desc`.
 
 ### Types de schéma {#schema-types}
 

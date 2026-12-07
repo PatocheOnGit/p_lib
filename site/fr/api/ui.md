@@ -55,7 +55,7 @@ Polygones sans allocation : `RectPath(x, y, w, h, corner, r)`, `Fill(x, y, w, h,
 | `PLib.Frame` | `SetTitle SetIcon SetSizeSpec SetRememberKey SetPadding AddHeaderAction(icon, tooltip, fn, variant) GetBody Open Close` |
 | `PLib.Button`, `PLib.IconButton` | `SetLabel SetIcon SetVariant SetLoading SizeToContentsX`, `DoClick` |
 | `PLib.Label` | `SetText SetFont(size, weight) SetFontSize SetColorToken SetWrap SetAlign` |
-| `PLib.TextEntry` | `SetPlaceholder SetMaxLength SetCounter SetValidator IsValidValue Length`, `OnValueChanged` |
+| `PLib.TextEntry` | `SetPlaceholder SetLeadingIcon(name) SetMaxLength SetCounter SetValidator IsValidValue Length`, `OnValueChanged` |
 | `PLib.Toggle`, `PLib.Checkbox` | `SetValue(value, silent) GetValue SetLabel`, `OnChange` |
 | `PLib.Slider` | `SetRange(min, max, step) SetValue GetValue`, `OnChange` |
 | `PLib.Dropdown` | `SetOptions SetValue GetValue`, `OnSelect` |
@@ -63,7 +63,7 @@ Polygones sans allocation : `RectPath(x, y, w, h, corner, r)`, `Fill(x, y, w, h,
 | `PLib.Sidebar` | `SetItems SetActive GetActive` |
 | `PLib.ScrollPanel` | `GetCanvas`, défilement fluide |
 | `PLib.VirtualList` | `SetItems SetRowHeight SetRenderer(fn) SetEmptyText SetSelected GetSelected ScrollTo`, `OnRowClick(item, index)` |
-| `PLib.Table` | `SetColumns SetRows SetSort(key, direction) SetEmptyText`, `OnRowClick(row, index)` |
+| `PLib.Table` | `SetColumns SetRows SetSort(key, direction) SetEmptyText VisibleColumns(width)`, `OnRowClick(row, index)` ; champs des colonnes `key label ratio sortable format colorToken minWidth paint(row, x, y, w, h, hovered, selected)` |
 | `PLib.Pager` | `SetPage(page, pages)`, `OnPage` |
 | `PLib.Grid` | `SetMinCellWidth SetCellHeight SetGap SetAutoHeight` |
 | `PLib.Stack` | `SetDirection SetGap AddItem(panel, size, grow)` |
@@ -77,6 +77,6 @@ Polygones sans allocation : `RectPath(x, y, w, h, corner, r)`, `Fill(x, y, w, h,
 | API | |
 |---|---|
 | `Toasts.Push(text, kind, { seconds, sound })`, `Toasts.Clear()`, `Toasts.Enabled()` | |
-| `Hub.Open(page)`, `Hub.Pages()`, `Hub.Specs(page)`, `Hub.Editor(parent, def, value, commit)` | menu de réglages |
+| `Hub.Open(page)`, `Hub.Pages()`, `Hub.Specs(page)`, `Hub.Editor(parent, def, value, commit, valueLabel)`, `Hub.CategoryLabel(ns, category)` | menu de réglages |
 | `Palette.Register(id, { label, hint, icon, keywords, visible, run })`, `Palette.Entries()`, `Palette.Search(query, entries, limit)`, `Palette.Open()` | palette de commandes |
 | `p_lib.restyleDerma` + préférence `p_lib_ui_derma` | `Derma_Message`, `Derma_Query`, `Derma_StringRequest` restylés |

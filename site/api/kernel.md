@@ -78,4 +78,4 @@ limit:Reset(ply)
 | `PLib.Loader.timings` | `{ total, phases = { { name, ms } }, files = { { path, ms } } }` |
 | `PLib.Build` | `"dev"`, or the build id of a release |
 | `PLib.Ready` | `true` once loading finished ; hook `PLib.Ready` |
-| `PLib.VERSION` | `"1.1.0"` |
+| `PLib.VERSION` | `"1.2.0"` |

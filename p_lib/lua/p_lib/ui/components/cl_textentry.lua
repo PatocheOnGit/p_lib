@@ -17,6 +17,11 @@ function PANEL:SetPlaceholder(text)
     self.placeholder = text or ""
 end
 
+function PANEL:SetLeadingIcon(name)
+    self.leadingIcon = name
+    self:SetTextInset(name and S(30) or S(3), 0)
+end
+
 function PANEL:SetMaxLength(chars)
     self.maxLength = chars
 end
@@ -58,8 +63,14 @@ function PANEL:Paint(w, h)
     Draw.Box(0, 0, w, h, Theme.Color("surface"), radius)
     local border = (not self.valid and Theme.Color("danger")) or (self:HasFocus() and Theme.Color("focus")) or Theme.Color("border")
     Draw.Outline(0, 0, w, h, border, self:HasFocus() and 2 or 1)
+    local textX = S(6)
+    if self.leadingIcon then
+        local size = S(16)
+        Draw.Icon(self.leadingIcon, S(9), math.floor((h - size) / 2), size, Theme.Color("textMuted"))
+        textX = S(30)
+    end
     if self:GetValue() == "" and not self:HasFocus() then
-        Draw.Text(self.placeholder, Fonts.Get("md"), S(6), h / 2, Theme.Color("textMuted"), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        Draw.Text(self.placeholder, Fonts.Get("md"), textX, h / 2, Theme.Color("textMuted"), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
     self:DrawTextEntryText(Theme.Color("text"), Theme.Color("primary"), Theme.Color("text"))
     if self.counter and self.maxLength then

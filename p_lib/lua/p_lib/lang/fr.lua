@@ -109,6 +109,11 @@ return {
         server = "Serveur",
         modified = "modifié",
         empty = "Rien à afficher ici",
+        category = {
+            general = "Général", content = "Contenu", security = "Sécurité", network = "Réseau",
+            interface = "Interface", web = "Interfaces web", world = "Monde", integrations = "Intégrations",
+            http = "HTTP et images", items = "Objets", screens = "Écrans",
+        },
     },
     commands = {
         unknown = "Commande inconnue : {command} {sub}. Tapez {command} help",

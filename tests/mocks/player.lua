@@ -7,7 +7,7 @@ function FakePlayer:GetPos() return self.pos end
 function FakePlayer:SetPos(pos) self.pos = M3.Vector(pos.x, pos.y, pos.z) end
 function FakePlayer:EyePos() return self.pos + M3.Vector(0, 0, 64) end
 function FakePlayer:GetAimVector() return M3.Vector(1, 0, 0) end
-function FakePlayer:Alive() return true end
+function FakePlayer:Alive() return not self.dead end
 function FakePlayer:IsWorld() return false end
 function FakePlayer:OBBMaxs() return M3.Vector(16, 16, 72) end
 function FakePlayer:WorldSpaceCenter() return self.pos + M3.Vector(0, 0, 36) end
@@ -65,6 +65,33 @@ function FakePlayer:IsAdmin()
     local root = self.world:GroupRoot(self.group)
     return root == "admin" or root == "superadmin"
 end
+
+function FakePlayer:IPAddress() return self.address or "203.0.113.9:27005" end
+function FakePlayer:OwnerSteamID64() return self.owner or self.steamid64 end
+function FakePlayer:EyeAngles() return self.angles or M3.Angle(0, 0, 0) end
+function FakePlayer:SetEyeAngles(ang) self.angles = ang end
+function FakePlayer:Freeze(frozen) self.frozen = frozen == true end
+function FakePlayer:IsFrozen() return self.frozen == true end
+function FakePlayer:GetMoveType() return self.movetype or 2 end
+function FakePlayer:SetMoveType(movetype) self.movetype = movetype end
+function FakePlayer:SetNoDraw(hidden) self.hidden = hidden == true end
+function FakePlayer:GetNoDraw() return self.hidden == true end
+function FakePlayer:SetNotSolid(notSolid) self.notSolid = notSolid == true end
+function FakePlayer:DrawShadow() end
+function FakePlayer:InVehicle() return false end
+function FakePlayer:ExitVehicle() end
+function FakePlayer:GodEnable() self.god = true end
+function FakePlayer:GodDisable() self.god = false end
+function FakePlayer:HasGodMode() return self.god == true end
+function FakePlayer:Spawn() self.dead = false end
+function FakePlayer:KillSilent() self.dead = true end
+function FakePlayer:Kill() self.dead = true end
+function FakePlayer:Kick(reason) self.kicked = reason or "" end
+function FakePlayer:GetModel() return self.model or "models/player/kleiner.mdl" end
+function FakePlayer:GetSkin() return 0 end
+function FakePlayer:GetNumBodyGroups() return 0 end
+function FakePlayer:GetBodygroup() return 0 end
+function FakePlayer:GetPlayerColor() return M3.Vector(1, 1, 1) end
 
 function FakePlayer:ChatPrint(text) self.messages[#self.messages + 1] = text end
 function FakePlayer:PrintMessage(_, text) self.console[#self.console + 1] = text end

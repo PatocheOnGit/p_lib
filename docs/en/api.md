@@ -1,4 +1,4 @@
-# p_lib API reference (1.1.0)
+# p_lib API reference (1.2.0)
 
 Everything lives under the `PLib` global. Addons should go through their context (`PLib.Get(id)`, see the [guide](guide.md)), which prefixes names, settings, network messages and tables for them.
 
@@ -84,7 +84,7 @@ Everything lives under the `PLib` global. Addons should go through their context
 | Components `vgui.Create("PLib.X")` | `Frame Button IconButton Label Toggle Checkbox Slider TextEntry Dropdown Tabs ScrollPanel VirtualList Table Pager Menu Tooltip Progress Spinner Badge Grid Stack Card Sidebar Avatar Chart` |
 | `PLib.Chart` | `SetKind("line"/"area"/"bar"/"donut")`, `SetSeries({{name, values, color}})`, `SetLabels`, `SetFormat`, `SetRange` ; hover tooltip |
 | `UI.Toasts` | `Push(text, kind, {seconds, sound})`, `Clear` ; replaces the `PLib.Notify` display when `p_lib.toasts` |
-| `UI.Hub` | `Open(page)`, `Pages`, `Specs`, `Editor(parent, def, value, commit)` ; `p_lib menu`, chat `!plib` |
+| `UI.Hub` | `Open(page)`, `Pages`, `Specs`, `Editor(parent, def, value, commit, valueLabel)`, `CategoryLabel(ns, category)` ; `p_lib menu`, chat `!plib` |
 | `UI.Palette` | `Register(id, {label, hint, icon, keywords, run, visible})`, `Entries`, `Search(query, entries, limit)`, `Open` ; lists every command the player may run without arguments ; `p_lib palette`, key preference `p_lib_palette_key` |
 | `UI.Derma` | restyles `Derma_Message`, `Derma_Query`, `Derma_StringRequest` (`p_lib.restyleDerma`, `p_lib_ui_derma`) |
 

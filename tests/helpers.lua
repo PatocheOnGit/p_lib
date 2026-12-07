@@ -24,7 +24,9 @@ function helpers.noFailures(w)
     local out = {}
     for _, e in ipairs(w.errors) do out[#out + 1] = e.realm .. ": " .. e.text end
     for _, entry in ipairs(w.logs) do
-        if string.find(entry.text, " failed: ", 1, true) then out[#out + 1] = entry.realm .. ": " .. entry.text end
+        if string.find(entry.text, " failed: ", 1, true) or string.find(entry.text, "failed to load", 1, true) then
+            out[#out + 1] = entry.realm .. ": " .. entry.text
+        end
     end
     if #out > 0 then error("unexpected failures:\n" .. table.concat(out, "\n"), 2) end
 end

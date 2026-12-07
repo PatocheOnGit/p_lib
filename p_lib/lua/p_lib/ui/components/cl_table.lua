@@ -26,7 +26,7 @@ function PANEL:Init()
     self.header:SetCursor("hand")
     self.list = vgui.Create("PLib.VirtualList", self)
     self.list:Dock(FILL)
-    self.list:SetRenderer(function(_, row, index, x, y, w, h) self:PaintRow(row, index, x, y, w, h) end)
+    self.list:SetRenderer(function(_, row, index, x, y, w, h, hovered, selected) self:PaintRow(row, index, x, y, w, h, hovered, selected) end)
     self.list.OnRowClick = function(_, row, index) if self.OnRowClick then self:OnRowClick(row, index) end end
     self.list.OnRowRightClick = function(_, row, index) if self.OnRowRightClick then self:OnRowRightClick(row, index) end end
 end
@@ -47,16 +47,27 @@ function PANEL:SetSort(key, direction)
     self.sortKey, self.sortDirection = key, direction
 end
 
-function PANEL:Widths()
-    return columnWidths(self.columns, self:GetWide() - S(10))
+function PANEL:VisibleColumns(width)
+    local visible = {}
+    for _, column in ipairs(self.columns) do
+        if not column.minWidth or width >= S(column.minWidth) then visible[#visible + 1] = column end
+    end
+    return visible
+end
+
+function PANEL:Widths(width)
+    width = width or (self:GetWide() - S(10))
+    local columns = self:VisibleColumns(width)
+    return columnWidths(columns, width), columns
 end
 
 function PANEL:HeaderClicked(code)
     if code ~= MOUSE_LEFT then return end
     local x = self.header:CursorPos()
+    local widths, columns = self:Widths()
     local cursor = 0
-    for i, width in ipairs(self:Widths()) do
-        local column = self.columns[i]
+    for i, width in ipairs(widths) do
+        local column = columns[i]
         if x >= cursor and x < cursor + width then
             if not column.sortable then return end
             local direction = (self.sortKey == column.key and self.sortDirection == "asc") and "desc" or "asc"
@@ -71,11 +82,11 @@ end
 function PANEL:PaintHeader(w, h)
     Draw.Box(0, 0, w, h, Theme.Color("surface"), S(4))
     local font = Fonts.Get("sm", "semibold")
+    local widths, columns = self:Widths()
     local x = 0
-    for i, width in ipairs(self:Widths()) do
-        local column = self.columns[i]
-        local label = column.label
-        Draw.Text(Draw.Ellipsis(label, font, width - S(28)), font, x + S(10), h / 2, Theme.Color("textMuted"), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+    for i, width in ipairs(widths) do
+        local column = columns[i]
+        Draw.Text(Draw.Ellipsis(column.label, font, math.max(0, width - S(28))), font, x + S(10), h / 2, Theme.Color("textMuted"), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         if column.sortable and self.sortKey == column.key then
             local size = S(12)
             Draw.Icon(self.sortDirection == "asc" and "chevron_up" or "chevron_down", x + width - size - S(8), math.floor((h - size) / 2), size, Theme.Color("text"))
@@ -84,13 +95,18 @@ function PANEL:PaintHeader(w, h)
     end
 end
 
-function PANEL:PaintRow(row, index, x, y, w, h)
+function PANEL:PaintRow(row, index, x, y, w, h, hovered, selected)
     local font = Fonts.Get("sm")
+    local columns = self:VisibleColumns(self:GetWide() - S(10))
     local cursor = x
-    for i, width in ipairs(columnWidths(self.columns, w)) do
-        local column = self.columns[i]
-        local value = column.format and column.format(row, index) or row[column.key]
-        Draw.Text(Draw.Ellipsis(tostring(value == nil and "" or value), font, width - S(16)), font, cursor + S(10), y + h / 2, Theme.Color(column.colorToken or "text"), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+    for i, width in ipairs(columnWidths(columns, w)) do
+        local column = columns[i]
+        if column.paint then
+            column.paint(row, cursor, y, width, h, hovered, selected)
+        else
+            local value = column.format and column.format(row, index) or row[column.key]
+            Draw.Text(Draw.Ellipsis(tostring(value == nil and "" or value), font, math.max(0, width - S(16))), font, cursor + S(10), y + h / 2, Theme.Color(column.colorToken or "text"), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        end
         cursor = cursor + width
     end
 end

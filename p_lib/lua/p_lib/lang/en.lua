@@ -109,6 +109,11 @@ return {
         server = "Server",
         modified = "modified",
         empty = "Nothing to show here",
+        category = {
+            general = "General", content = "Content", security = "Security", network = "Network",
+            interface = "Interface", web = "Web interfaces", world = "World", integrations = "Integrations",
+            http = "HTTP and images", items = "Items", screens = "Screens",
+        },
     },
     commands = {
         unknown = "Unknown command: {command} {sub}. Type {command} help",

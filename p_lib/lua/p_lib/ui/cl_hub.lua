@@ -5,11 +5,19 @@ local Config, Prefs, Schema, I18n, Text = PLib.Config, PLib.Prefs, PLib.Schema, 
 local Hub = {}
 UI.Hub = Hub
 
-local function label(ns, name)
-    local key = ns .. ".config." .. name
-    local text = I18n.T(ns, "config." .. name)
-    if text == key then return name end
+local function phrase(ns, key)
+    local text = I18n.T(ns, key)
+    if text == ns .. "." .. key then return nil end
     return text
+end
+
+local function label(ns, name)
+    return phrase(ns, "config." .. name) or name
+end
+
+function Hub.CategoryLabel(ns, category)
+    return phrase(ns, "config.category." .. category) or phrase("p_lib", "hub.category." .. category)
+        or (string.upper(string.sub(category, 1, 1)) .. string.sub(category, 2))
 end
 
 local function encode(value)
@@ -29,7 +37,7 @@ local function numberBounds(def)
     return def.min ~= nil and def.max ~= nil and (def.max - def.min) <= 100000
 end
 
-function Hub.Editor(parent, def, value, commit)
+function Hub.Editor(parent, def, value, commit, valueLabel)
     local kind = def.type
     if kind == "bool" then
         local toggle = vgui.Create("PLib.Toggle", parent)
@@ -46,7 +54,7 @@ function Hub.Editor(parent, def, value, commit)
     elseif kind == "enum" then
         local dropdown = vgui.Create("PLib.Dropdown", parent)
         local options = {}
-        for _, v in ipairs(def.values) do options[#options + 1] = { value = v, label = tostring(v) } end
+        for _, v in ipairs(def.values) do options[#options + 1] = { value = v, label = valueLabel and valueLabel(v) or tostring(v) } end
         dropdown:SetOptions(options)
         dropdown:SetValue(value, true)
         dropdown.OnSelect = function(_, v) commit(v) end
@@ -94,7 +102,7 @@ end
 
 function ROW:Setup(spec)
     self.spec = spec
-    self.editor, self.update = Hub.Editor(self, spec.def, spec.get(), spec.set)
+    self.editor, self.update = Hub.Editor(self, spec.def, spec.get(), spec.set, spec.valueLabel)
     self.reset = vgui.Create("PLib.IconButton", self)
     self.reset:SetIcon("refresh")
     self.reset.DoClick = spec.reset
@@ -116,6 +124,14 @@ function ROW:PerformLayout(w, h)
     self.editor:SetSize(editorW, editorH)
     self.editor:SetPos(w - editorW - button - S(20), math.floor((h - editorH) / 2))
     self.textRoom = w - editorW - button - S(40)
+    self.lines = {}
+    if self.spec.description then
+        local font = Fonts.Get("sm")
+        self.lines = Draw.Wrap(self.spec.description, font, math.max(S(80), self.textRoom - S(14)))
+        self.lineHeight = select(2, Draw.TextSize("Ag", font))
+    end
+    local want = math.max(S(62), S(58) + #self.lines * (self.lineHeight or 0))
+    if h ~= want then self:SetTall(want) end
 end
 
 function ROW:Paint(w, h)
@@ -123,6 +139,9 @@ function ROW:Paint(w, h)
     Draw.Box(0, 0, w, h, Theme.Color("surface"), S(Theme.Get().radius))
     local room = self.textRoom or w
     Draw.Text(Draw.Ellipsis(self.spec.label, Fonts.Get("md", "semibold"), room - S(14)), Fonts.Get("md", "semibold"), S(14), S(12), Theme.Color("text"))
+    for i, line in ipairs(self.lines or {}) do
+        Draw.Text(line, Fonts.Get("sm"), S(14), S(34) + (i - 1) * self.lineHeight, Theme.Color("textMuted"))
+    end
     local detail = self.spec.key .. (self.spec.isDefault() and "" or ("  \226\128\162  " .. PLib.L("hub.modified")))
     Draw.Text(Draw.Ellipsis(detail, Fonts.Get("xs"), room - S(14)), Fonts.Get("xs"), S(14), h - S(12), Theme.Color(self.spec.isDefault() and "textMuted" or "warning"), TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
 end
@@ -136,7 +155,10 @@ local function serverSpecs(ns)
         specs[#specs + 1] = {
             key = key,
             label = label(ns, def.name),
+            description = phrase(ns, "config." .. def.name .. ".desc"),
+            valueLabel = function(v) return phrase(ns, "config." .. def.name .. "." .. tostring(v)) or tostring(v) end,
             category = def.category,
+            categoryLabel = Hub.CategoryLabel(ns, def.category),
             def = def,
             get = function() return Config.Get(key) end,
             set = function(value) Config.Set(key, value) end,
@@ -212,10 +234,27 @@ function Hub.Open(page)
         frame.rows = {}
         frame.page = id
         local query = search:GetValue()
-        local specs = Hub.Specs(id)
+        local groups, order = {}, {}
+        for _, spec in ipairs(Hub.Specs(id)) do
+            local inDescription = spec.description and string.find(string.lower(spec.description), string.lower(query), 1, true)
+            if query == "" or Text.Fuzzy(query, spec.label .. " " .. spec.key) or inDescription then
+                if not groups[spec.category] then
+                    groups[spec.category] = {}
+                    order[#order + 1] = spec.category
+                end
+                table.insert(groups[spec.category], spec)
+            end
+        end
         local shown = 0
-        for _, spec in ipairs(specs) do
-            if query == "" or Text.Fuzzy(query, spec.label .. " " .. spec.key) then
+        for _, category in ipairs(order) do
+            local list = groups[category]
+            if #order > 1 and list[1].categoryLabel then
+                local heading = UI.Label(scroll, list[1].categoryLabel, "lg", "semibold")
+                heading:Dock(TOP)
+                heading:DockMargin(S(2), shown == 0 and 0 or S(10), 0, S(6))
+                UI.ScaledTall(heading, 28)
+            end
+            for _, spec in ipairs(list) do
                 local row = vgui.Create("PLib.HubRow", scroll)
                 row:Dock(TOP)
                 row:Setup(spec)

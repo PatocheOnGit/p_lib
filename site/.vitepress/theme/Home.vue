@@ -16,7 +16,7 @@ const ITEMS = [
 	{ key: "p_lib", name: "p_lib", image: "/workshop/p_lib.png", link: WORKSHOP.p_lib },
 	{ key: "lab", name: "p_lib Lab", image: "/workshop/p_lib_lab.png", link: WORKSHOP.lab },
 ] as const;
-const STATS = [["24", "components"], ["10", "modules"], ["51", "tests"], ["MIT", "license"]] as const;
+const STATS = [["24", "components"], ["10", "modules"], ["57", "tests"], ["MIT", "license"]] as const;
 const FEATURES = ["loader", "security", "settings", "nativeUi", "webUi", "gameplay"] as const;
 const PATH = [["install", "/guide/install"], ["first", "/guide/first-addon"], ["concepts", "/guide/concepts"], ["api", "/api/"]] as const;
 

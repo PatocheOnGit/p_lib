@@ -67,7 +67,12 @@ end
 
 local function flatten(source, prefix, out)
     for key, value in pairs(source) do
-        local full = prefix and (prefix .. "." .. key) or tostring(key)
+        local full
+        if key == "" then
+            full = prefix
+        else
+            full = prefix and (prefix .. "." .. key) or tostring(key)
+        end
         if type(value) == "table" then
             if isPlural(value) then out[full] = value else flatten(value, full, out) end
         elseif type(value) == "string" then

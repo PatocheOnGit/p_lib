@@ -55,7 +55,7 @@ describe("shop", function()
         local ply = w:AddPlayer({ name = "Alice" })
         w:Advance(1)
         expect(PLib.Get("my_addon") ~= nil):toBe(true)
-        helpers.noFailures(w)                          -- erreurs Lua et erreurs attrapées et journalisées par p_lib
+        helpers.noFailures(w)                          -- erreurs Lua, erreurs attrapées par p_lib, addons qui n'ont pas chargé
     end)
 end)
 ```

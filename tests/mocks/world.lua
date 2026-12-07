@@ -71,7 +71,7 @@ function World:Errors()
     local out = {}
     for _, e in ipairs(self.errors) do out[#out + 1] = e.realm .. ": " .. e.text end
     for _, e in ipairs(self.logs) do
-        if e.text:find("failed:", 1, true) and e.text:find("^%[") then out[#out + 1] = e.realm .. ": " .. e.text end
+        if (e.text:find("failed:", 1, true) or e.text:find("failed to load", 1, true)) and e.text:find("^%[") then out[#out + 1] = e.realm .. ": " .. e.text end
     end
     return out
 end
