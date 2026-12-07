@@ -148,7 +148,7 @@ function Prefs.Define(convar, def)
     def.default, def.convar = normalized, convar
     Prefs.defs[convar] = def
     if CLIENT then
-        def.object = CreateClientConVar(convar, encodePref(normalized), true, def.userinfo == true, def.help or "")
+        def.object = GetConVar(convar) or CreateClientConVar(convar, encodePref(normalized), true, def.userinfo == true, def.help or "")
     end
     return def
 end

@@ -8,6 +8,7 @@ for _, entry in ipairs(I18n.Languages()) do languages[#languages + 1] = entry.co
 
 S.Config.Define("language", { category = "general", type = "enum", values = languages, default = "en", replicated = true })
 S.Config.Define("useGameLanguage", { category = "general", type = "bool", default = false, replicated = true })
+PLib.Prefs.Define("p_lib_language", { type = "string", maxLength = 16, pattern = "^[%a%-_]*$", default = "", category = "general", widget = "language", help = "p_lib: interface language (empty = server language)" })
 S.Config.Define("chatCommands", { category = "general", type = "bool", default = true })
 S.Config.Define("chatPrefixes", { category = "general", type = "list", of = { type = "string", maxLength = 2, pattern = "^%p+$" }, maxItems = 4, default = { "!", "/" } })
 S.Config.Define("contentDelivery", { category = "content", type = "enum", values = { "workshop", "none" }, default = "workshop" })

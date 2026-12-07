@@ -8,6 +8,9 @@ Added:
 - `PLib.Table`: columns can hide on narrow windows (`minWidth`) or draw their own cells (`paint(row, x, y, w, h, hovered, selected)`); `VisibleColumns(width)`.
 - `PLib.TextEntry:SetLeadingIcon(name)`: an icon at the start of the field, for search boxes.
 - Translations: `[""]` in a language table is the label of the group itself, so `mode = { [""] = "Mode", desc = "..." }` gives `mode` and `mode.desc`.
+- "My preferences" is written for players: the language is now in the list, preferences are grouped (General, Interface, Sound, Controls, Performance, then one group per addon) with a plain label and description, the technical convar names are hidden, keys are picked by pressing them, volumes and sizes show percentages, the theme is a list, and an empty value reads "Server default". Developer-only and unavailable options are hidden. The page follows a language change right away.
+- Preferences accept `widget` (`percent`, `key`, `language`, `theme`), `order`, `visible`, `hidden` and `advanced`, and read `prefs.<key>`, `prefs.<key>.desc` and `prefs.<key>.<value>` from the addon's language files.
+- `PLib.Slider:SetFormat(fn)` to display the value differently.
 - Simulator: player methods used by admin addons (`IPAddress`, `OwnerSteamID64`, `EyeAngles`, `Freeze`, `SetMoveType`, `KillSilent`, `Kick`, god mode, model, bodygroups...), `util.SHA256`, `sql.TableExists`, `CreateMaterial`, `vector_origin`, `angle_zero`, and the `CONTENTS_*`, `MASK_*`, `MOVETYPE_*`, `RENDERGROUP_*`, `RENDERMODE_*` constants.
 
 Fixed:

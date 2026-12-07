@@ -57,7 +57,7 @@ Polygones sans allocation : `RectPath(x, y, w, h, corner, r)`, `Fill(x, y, w, h,
 | `PLib.Label` | `SetText SetFont(size, weight) SetFontSize SetColorToken SetWrap SetAlign` |
 | `PLib.TextEntry` | `SetPlaceholder SetLeadingIcon(name) SetMaxLength SetCounter SetValidator IsValidValue Length`, `OnValueChanged` |
 | `PLib.Toggle`, `PLib.Checkbox` | `SetValue(value, silent) GetValue SetLabel`, `OnChange` |
-| `PLib.Slider` | `SetRange(min, max, step) SetValue GetValue`, `OnChange` |
+| `PLib.Slider` | `SetRange(min, max, step) SetValue GetValue SetFormat(fn)`, `OnChange` |
 | `PLib.Dropdown` | `SetOptions SetValue GetValue`, `OnSelect` |
 | `PLib.Tabs` | `AddTab(id, label, icon, builder) SetActive GetActive` |
 | `PLib.Sidebar` | `SetItems SetActive GetActive` |

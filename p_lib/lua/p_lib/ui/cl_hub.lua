@@ -20,6 +20,69 @@ function Hub.CategoryLabel(ns, category)
         or (string.upper(string.sub(category, 1, 1)) .. string.sub(category, 2))
 end
 
+local function capitalize(text)
+    return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
+end
+
+local function keyName(code)
+    if not code or code <= 0 then return PLib.L("hub.key_none") end
+    local name = input.GetKeyName(code)
+    return name and string.upper(name) or tostring(code)
+end
+
+local function choices(def, valueLabel)
+    local options = {}
+    if def.widget == "language" then
+        options[1] = { value = "", label = PLib.L("hub.server_default") }
+        for _, lang in ipairs(I18n.Languages()) do options[#options + 1] = { value = lang.code, label = lang.name } end
+    elseif def.widget == "theme" then
+        options[1] = { value = "", label = PLib.L("hub.server_default") }
+        for _, id in ipairs(UI.Theme.List()) do
+            options[#options + 1] = { value = id, label = phrase("p_lib", "hub.theme." .. id) or capitalize(id) }
+        end
+    else
+        for _, v in ipairs(def.values) do options[#options + 1] = { value = v, label = valueLabel and valueLabel(v) or tostring(v) } end
+    end
+    return options
+end
+
+local function keyEditor(parent, value, commit)
+    local button = vgui.Create("PLib.Button", parent)
+    local current = value
+    local function show() button:SetLabel(button.capturing and PLib.L("hub.key_press") or keyName(current)) end
+    button.DoClick = function()
+        if button.capturing then return end
+        button.capturing = true
+        input.StartKeyTrapping()
+        show()
+    end
+    button.DoRightClick = function()
+        button.capturing = false
+        current = 0
+        commit(0)
+        show()
+    end
+    local think = button.Think
+    button.Think = function(self)
+        if think then think(self) end
+        if not self.capturing or not input.IsKeyTrapping() then return end
+        local code = input.CheckKeyTrapping()
+        if not code then return end
+        self.capturing = false
+        if code ~= KEY_ESCAPE then
+            current = code
+            commit(code)
+        end
+        show()
+    end
+    UI.SetTooltip(button, PLib.L("hub.key_hint"))
+    show()
+    return button, function(v)
+        current = v
+        if not button.capturing then show() end
+    end
+end
+
 local function encode(value)
     local json = util.TableToJSON({ value }) or "[null]"
     return string.sub(json, 2, -2)
@@ -39,6 +102,23 @@ end
 
 function Hub.Editor(parent, def, value, commit, valueLabel)
     local kind = def.type
+    if def.widget == "key" then return keyEditor(parent, value, commit) end
+    if def.widget == "percent" then
+        local slider = vgui.Create("PLib.Slider", parent)
+        slider:SetRange(def.min or 0, def.max or 1, def.step or 0.05)
+        slider:SetFormat(function(v) return math.floor(v * 100 + 0.5) .. " %" end)
+        slider:SetValue(value, true)
+        slider.OnRelease = function(_, v) commit(v) end
+        slider.OnMouseWheeled = nil
+        return slider, function(v) if not slider.dragging then slider:SetValue(v, true) end end
+    end
+    if def.widget == "language" or def.widget == "theme" or kind == "enum" then
+        local dropdown = vgui.Create("PLib.Dropdown", parent)
+        dropdown:SetOptions(choices(def, valueLabel))
+        dropdown:SetValue(value, true)
+        dropdown.OnSelect = function(_, v) commit(v) end
+        return dropdown, function(v) dropdown:SetValue(v, true) end
+    end
     if kind == "bool" then
         local toggle = vgui.Create("PLib.Toggle", parent)
         toggle:SetValue(value == true, true)
@@ -51,14 +131,6 @@ function Hub.Editor(parent, def, value, commit, valueLabel)
         slider.OnRelease = function(_, v) commit(v) end
         slider.OnMouseWheeled = nil
         return slider, function(v) if not slider.dragging then slider:SetValue(v, true) end end
-    elseif kind == "enum" then
-        local dropdown = vgui.Create("PLib.Dropdown", parent)
-        local options = {}
-        for _, v in ipairs(def.values) do options[#options + 1] = { value = v, label = valueLabel and valueLabel(v) or tostring(v) } end
-        dropdown:SetOptions(options)
-        dropdown:SetValue(value, true)
-        dropdown.OnSelect = function(_, v) commit(v) end
-        return dropdown, function(v) dropdown:SetValue(v, true) end
     end
     local entry = vgui.Create("PLib.TextEntry", parent)
     local toText, fromText
@@ -142,8 +214,14 @@ function ROW:Paint(w, h)
     for i, line in ipairs(self.lines or {}) do
         Draw.Text(line, Fonts.Get("sm"), S(14), S(34) + (i - 1) * self.lineHeight, Theme.Color("textMuted"))
     end
-    local detail = self.spec.key .. (self.spec.isDefault() and "" or ("  \226\128\162  " .. PLib.L("hub.modified")))
-    Draw.Text(Draw.Ellipsis(detail, Fonts.Get("xs"), room - S(14)), Fonts.Get("xs"), S(14), h - S(12), Theme.Color(self.spec.isDefault() and "textMuted" or "warning"), TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
+    local modified = not self.spec.isDefault()
+    local detail
+    if self.spec.hideKey then
+        detail = modified and PLib.L("hub.modified") or ""
+    else
+        detail = self.spec.key .. (modified and ("  \226\128\162  " .. PLib.L("hub.modified")) or "")
+    end
+    Draw.Text(Draw.Ellipsis(detail, Fonts.Get("xs"), room - S(14)), Fonts.Get("xs"), S(14), h - S(12), Theme.Color(modified and "warning" or "textMuted"), TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
 end
 
 vgui.Register("PLib.HubRow", ROW, "Panel")
@@ -169,21 +247,83 @@ local function serverSpecs(ns)
     return specs
 end
 
+local PREF_GROUPS = { general = 1, interface = 2, sound = 3, controls = 4, performance = 5 }
+
+function Hub.PrefOwner(convar)
+    if string.sub(convar, 1, 6) == "p_lib_" then return "p_lib", string.sub(convar, 7) end
+    local best
+    for _, entry in ipairs(PLib.Addons.list) do
+        local prefix = entry.manifest.prefix or entry.id
+        if string.sub(convar, 1, #prefix + 1) == prefix .. "_" and (not best or #prefix > #best.prefix) then
+            best = { id = entry.id, prefix = prefix }
+        end
+    end
+    if best then return best.id, string.sub(convar, #best.prefix + 2) end
+end
+
+local function helpLabel(def, convar)
+    local text = def.label or def.help
+    if not text or text == "" then return convar end
+    text = string.gsub(text, "^[%w_ ]+: ", "")
+    text = string.gsub(text, "%s*%b()%s*$", "")
+    return capitalize(text)
+end
+
+local function prefShown(def)
+    if def.hidden then return false end
+    if def.advanced then
+        local developer = GetConVar("developer")
+        if not developer or developer:GetInt() <= 0 then return false end
+    end
+    if def.visible and not def.visible() then return false end
+    return true
+end
+
 local function prefSpecs()
     local specs = {}
     for _, convar in ipairs(PLib.Util.SortedKeys(Prefs.defs)) do
         local def = Prefs.defs[convar]
-        specs[#specs + 1] = {
-            key = convar,
-            label = (def.help and def.help ~= "") and def.help or convar,
-            category = "preferences",
-            def = def,
-            get = function() return Prefs.Get(convar) end,
-            set = function(value) Prefs.Set(convar, value) end,
-            reset = function() Prefs.Set(convar, def.default) end,
-            isDefault = function() return PLib.Util.Equal(Prefs.Get(convar), def.default) end,
-        }
+        if prefShown(def) then
+            local ns, name = Hub.PrefOwner(convar)
+            local group, groupLabel, rank
+            if def.advanced then
+                group, groupLabel, rank = "advanced", Hub.CategoryLabel("p_lib", "advanced"), 1000
+            elseif ns == "p_lib" then
+                group = def.category or "general"
+                groupLabel, rank = Hub.CategoryLabel("p_lib", group), PREF_GROUPS[group] or 6
+            else
+                local ctx = ns and PLib.Get(ns)
+                group, groupLabel, rank = "addon:" .. (ns or "other"), ctx and ctx.name or (ns or "?"), 100
+            end
+            local base = ns and ("prefs." .. name)
+            specs[#specs + 1] = {
+                key = convar,
+                hideKey = true,
+                label = (base and phrase(ns, base)) or helpLabel(def, convar),
+                description = base and phrase(ns, base .. ".desc"),
+                valueLabel = function(v)
+                    if v == "" then return PLib.L("hub.server_default") end
+                    return (base and phrase(ns, base .. "." .. tostring(v))) or tostring(v)
+                end,
+                category = group,
+                categoryLabel = groupLabel,
+                rank = rank,
+                def = def,
+                get = function() return Prefs.Get(convar) end,
+                set = function(value) Prefs.Set(convar, value) end,
+                reset = function() Prefs.Set(convar, def.default) end,
+                isDefault = function() return PLib.Util.Equal(Prefs.Get(convar), def.default) end,
+            }
+        end
     end
+    local position = {}
+    for i, spec in ipairs(specs) do position[spec] = i end
+    table.sort(specs, function(a, b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        if a.categoryLabel ~= b.categoryLabel then return a.categoryLabel < b.categoryLabel end
+        if (a.def.order or 50) ~= (b.def.order or 50) then return (a.def.order or 50) < (b.def.order or 50) end
+        return position[a] < position[b]
+    end)
     return specs
 end
 
@@ -246,6 +386,13 @@ function Hub.Open(page)
             end
         end
         local shown = 0
+        if id == "prefs" and query == "" then
+            local intro = UI.Label(scroll, PLib.L("hub.prefs_intro"), "sm")
+            intro:SetColorToken("textMuted")
+            intro:SetWrap(true)
+            intro:Dock(TOP)
+            intro:DockMargin(S(2), 0, S(2), S(10))
+        end
         for _, category in ipairs(order) do
             local list = groups[category]
             if #order > 1 and list[1].categoryLabel then
@@ -279,6 +426,11 @@ function Hub.Open(page)
         build(sidebar:GetActive())
     end
 
+    frame.Rebuild = function()
+        frame:SetTitle(PLib.L("hub.title"))
+        search:SetPlaceholder(PLib.L("ui.search"))
+        refreshPages()
+    end
     sidebar.OnSelect = function(_, id) build(id) end
     search.OnValueChanged = function() build(frame.page) end
     hook.Add("PLib.Config.OnFullSnapshot", frame, function() refreshPages() end)
@@ -290,6 +442,10 @@ function Hub.Open(page)
     refreshPages()
     return frame:Open()
 end
+
+Prefs.OnChanged("p_lib_language", "PLib.Hub.Language", function()
+    if IsValid(Hub.frame) and Hub.frame.Rebuild then Hub.frame.Rebuild() end
+end)
 
 PLib.Net.Receive("p_lib.ui.open", function(data)
     Hub.Open(data.page)

@@ -15,12 +15,20 @@ S.Config.Define("toastSeconds", { category = "interface", type = "int", default 
 S.Config.Define("restyleDerma", { category = "interface", type = "bool", default = false, replicated = true })
 S.Config.Define("fontFallbackLanguages", { category = "interface", type = "list", of = { type = "string", maxLength = 8, pattern = "^%a+$" }, maxItems = 32, default = { "ru", "uk", "bg", "el", "ja", "ko", "zh" }, replicated = true })
 
-PLib.Prefs.Define("p_lib_ui_scale", { type = "number", default = 1, min = 0.8, max = 1.25, help = "p_lib: interface scale (0.8 - 1.25)" })
-PLib.Prefs.Define("p_lib_ui_blur", { type = "bool", default = true, help = "p_lib: blur behind windows" })
-PLib.Prefs.Define("p_lib_ui_motion", { type = "bool", default = true, help = "p_lib: interface animations" })
-PLib.Prefs.Define("p_lib_ui_theme", { type = "string", maxLength = 32, pattern = "^[%w_]*$", default = "", help = "p_lib: interface theme (empty = server default)" })
-PLib.Prefs.Define("p_lib_palette_key", { type = "int", default = 0, min = 0, max = 512, help = "p_lib: key that opens the command palette (button code, 0 = none; or bind a key to p_lib palette)" })
-PLib.Prefs.Define("p_lib_ui_derma", { type = "bool", default = true, help = "p_lib: restyle GMod popups when the server allows it" })
+PLib.Prefs.Define("p_lib_ui_theme", {
+    type = "string", maxLength = 32, pattern = "^[%w_]*$", default = "", category = "interface", widget = "theme", order = 1,
+    visible = function() return PLib.Config.Get("p_lib.uiThemeChoice") end,
+    help = "p_lib: interface theme (empty = server default)",
+})
+PLib.Prefs.Define("p_lib_ui_scale", { type = "number", default = 1, min = 0.8, max = 1.25, step = 0.05, category = "interface", widget = "percent", order = 2, help = "p_lib: interface scale (0.8 - 1.25)" })
+PLib.Prefs.Define("p_lib_ui_blur", { type = "bool", default = true, category = "interface", order = 3, help = "p_lib: blur behind windows" })
+PLib.Prefs.Define("p_lib_ui_motion", { type = "bool", default = true, category = "interface", order = 4, help = "p_lib: interface animations" })
+PLib.Prefs.Define("p_lib_ui_derma", {
+    type = "bool", default = true, category = "interface", order = 5,
+    visible = function() return PLib.Config.Get("p_lib.restyleDerma") end,
+    help = "p_lib: restyle GMod popups when the server allows it",
+})
+PLib.Prefs.Define("p_lib_palette_key", { type = "int", default = 0, min = 0, max = 512, category = "controls", widget = "key", help = "p_lib: key that opens the command palette (button code, 0 = none; or bind a key to p_lib palette)" })
 
 Net.Register("p_lib.ui.open", { dir = "toClient", fields = { { "page", "str", { max = 32, pattern = "^[%w_]*$" } } } })
 

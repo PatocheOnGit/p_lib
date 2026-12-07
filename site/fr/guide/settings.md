@@ -69,6 +69,20 @@ if A.Prefs.Get("compact") then ... end
 
 Les préférences sont des convars client (`mad_compact`), sauvegardées par le jeu, validées par leur schéma et listées dans le menu sous « Mes préférences ». `userinfo = true` permet au serveur de les lire (`ply:GetInfoNum`).
 
+Les joueurs voient le nom de votre addon en titre, puis un libellé et une description pour chaque préférence, tirés de vos fichiers de langue : `prefs.<key>`, `prefs.<key>.desc` et `prefs.<key>.<valeur>` pour les choix d'un `enum` (une valeur vide affiche « Choix du serveur »). Sans eux, le menu reprend `help`. Champs optionnels :
+
+| Champ | Effet |
+|---|---|
+| `widget = "percent"` | curseur affiché en pourcentage (volumes, opacité) ; `step` fixe le pas |
+| `widget = "key"` | choix d'une touche : cliquer, appuyer sur une touche ; clic droit pour la retirer |
+| `widget = "language"` / `"theme"` | liste des langues ou thèmes disponibles, plus « Choix du serveur » |
+| `order` | position dans le groupe (les plus petits d'abord) |
+| `visible = function() ... end` | affichée seulement si la fonction renvoie vrai (par exemple quand un réglage serveur le permet) |
+| `hidden = true` | jamais listée (valeurs internes comme la position d'une fenêtre) |
+| `advanced = true` | listée seulement avec `developer 1` |
+
+Le nom technique de la convar n'est pas montré aux joueurs.
+
 ## Permissions
 
 ```lua

@@ -8,7 +8,7 @@ local CATEGORIES = { ui = true, effects = true, music = true }
 PLib.Self.Config.Define("audioDomains", { category = "world", type = "list", of = { type = "string", maxLength = 96, pattern = "^[%w%-%.%*]+$" }, maxItems = 16, default = {}, replicated = true })
 
 for category in pairs(CATEGORIES) do
-    PLib.Prefs.Define("p_lib_volume_" .. category, { type = "number", default = 1, min = 0, max = 1, help = "p_lib: " .. category .. " volume (0 - 1)" })
+    PLib.Prefs.Define("p_lib_volume_" .. category, { type = "number", default = 1, min = 0, max = 1, step = 0.05, category = "sound", widget = "percent", help = "p_lib: " .. category .. " volume (0 - 1)" })
 end
 
 Net.Register("p_lib.audio", {

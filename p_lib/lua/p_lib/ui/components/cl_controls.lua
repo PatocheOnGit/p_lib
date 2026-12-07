@@ -64,6 +64,10 @@ function SLIDER:SetRange(minValue, maxValue, step)
     self:SetValue(self.value, true)
 end
 
+function SLIDER:SetFormat(fn)
+    self.format = fn
+end
+
 function SLIDER:SetValue(value, silent)
     value = PLib.Math.RoundTo(UI.Clamp(tonumber(value) or self.min, self.min, self.max), self.step)
     if value == self.value then return end
@@ -116,7 +120,8 @@ function SLIDER:Paint(w, h)
     Draw.Box(S(8), y, math.max(barH, math.floor(inner * fraction)), barH, Theme.Color("primary"), math.floor(barH / 2))
     local knob = S(8)
     Draw.Circle(S(8) + inner * fraction, h / 2, knob, Theme.Color((self.dragging or self:IsHovered()) and "primaryHover" or "text"))
-    Draw.Text(string.format("%." .. self.decimals .. "f", self.value), Fonts.Get("sm", "semibold"), w, h / 2, Theme.Color("textMuted"), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+    local text = self.format and self.format(self.value) or string.format("%." .. self.decimals .. "f", self.value)
+    Draw.Text(text, Fonts.Get("sm", "semibold"), w, h / 2, Theme.Color("textMuted"), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 end
 
 vgui.Register("PLib.Slider", SLIDER, "Panel")

@@ -72,6 +72,44 @@ describe("1.2 improvements", function()
         helpers.noFailures(w)
     end)
 
+    it("explains player preferences in plain words", function()
+        local w, _, env = client()
+        local PLib = env.PLib
+        local Hub = PLib.UI.Hub
+        local specs = Hub.Specs("prefs")
+        local byKey, groups = {}, {}
+        for _, spec in ipairs(specs) do
+            byKey[spec.key] = spec
+            if groups[#groups] ~= spec.categoryLabel then groups[#groups + 1] = spec.categoryLabel end
+        end
+        expect(byKey.p_lib_language.label):toBe("Language")
+        expect(byKey.p_lib_language.valueLabel("")):toBe("Server default")
+        expect(byKey.p_lib_ui_scale.description ~= nil):toBe(true)
+        expect(byKey.p_lib_ui_scale.hideKey):toBe(true)
+        expect(byKey.p_lib_web_dev):toBeNil()
+        expect(byKey.p_lib_ui_derma):toBeNil()
+        expect(groups[1]):toBe("General")
+        expect(groups[2]):toBe("Interface")
+        expect(specs[1].key):toBe("p_lib_language")
+
+        local committed
+        local key = Hub.Editor(nil, PLib.Prefs.defs.p_lib_palette_key, 0, function(v) committed = v end)
+        key:DoClick()
+        expect(key.capturing):toBe(true)
+        key:DoRightClick()
+        expect(committed):toBe(0)
+        local slider = Hub.Editor(nil, PLib.Prefs.defs.p_lib_volume_music, 0.5, function() end)
+        expect(slider.format(0.5)):toBe("50 %")
+        local theme = Hub.Editor(nil, PLib.Prefs.defs.p_lib_ui_theme, "", function() end)
+        expect(theme.options[1].label):toBe("Server default")
+
+        env.GetConVar("p_lib_language"):SetString("fr")
+        expect(Hub.Specs("prefs")[1].label):toBe("Langue")
+        Hub.Open("prefs")
+        w:Advance(1)
+        helpers.noFailures(w)
+    end)
+
     it("provides the player and engine functions of admin addons", function()
         local w = helpers.world()
         local ply = w:AddPlayer({ name = "Bob" })

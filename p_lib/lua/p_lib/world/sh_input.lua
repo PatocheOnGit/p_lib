@@ -24,7 +24,7 @@ end
 function Input.Action(fullId, def)
     assert(type(def.default) == "number" and def.default >= 0 and def.default <= MAX_BUTTON, "Input.Action: default key code required")
     local convar = convarFor(fullId)
-    Prefs.Define(convar, { type = "int", default = def.default, min = 0, max = MAX_BUTTON, userinfo = true, help = def.help or ("key for " .. fullId) })
+    Prefs.Define(convar, { type = "int", default = def.default, min = 0, max = MAX_BUTTON, userinfo = true, category = "controls", widget = "key", label = def.label, help = def.help or ("key for " .. fullId) })
     Input.actions[fullId] = { id = fullId, convar = convar, default = def.default, label = def.label }
     return Input.actions[fullId]
 end
