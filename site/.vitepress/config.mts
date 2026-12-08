@@ -122,6 +122,7 @@ export default defineConfig({
 		["link", { rel: "icon", type: "image/png", href: "/p_lib/logo.png" }],
 		["link", { rel: "apple-touch-icon", href: "/p_lib/logo.png" }],
 		["meta", { name: "theme-color", content: "#12151c" }],
+		["meta", { name: "google-site-verification", content: "OLaUybKuw7bSQ0xlA-PNPrXT7zU022aqdXTYgtuMKdI" }],
 		["meta", { name: "author", content: "PatocheOnGit" }],
 		["meta", { name: "keywords", content: KEYWORDS }],
 		["meta", { name: "robots", content: "index, follow, max-image-preview:large" }],
