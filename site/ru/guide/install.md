@@ -23,7 +23,7 @@ p_lib сам отправляет игрокам свой предмет Мас�
 :::
 
 ::: tip Попробуйте
-[p_lib Lab](https://steamcommunity.com/sharedfiles/filedetails/?id=3851393586) показывает все компоненты и запускает все тесты в игре. [p_chat](https://steamcommunity.com/sharedfiles/filedetails/?id=3851692689), полноценный чат, — первый аддон на p_lib.
+[p_lib Lab](https://steamcommunity.com/sharedfiles/filedetails/?id=3851393586) показывает все компоненты и запускает все тесты в игре. [p_chat](https://steamcommunity.com/sharedfiles/filedetails/?id=3851692689), полноценный чат, стал первым аддоном на p_lib.
 :::
 
 ## Полезные команды
@@ -38,7 +38,7 @@ p_lib сам отправляет игрокам свой предмет Мас�
 | `p_lib integrations` | найденные режимы и аддоны (DarkRP, ULX, транспорт...) |
 | `p_lib boot` | время загрузки по этапам и самые медленные файлы |
 
-Полный список — в [справке по командам](/reference/commands).
+Полный список есть в [справке по командам](/reference/commands).
 
 ## Права
 

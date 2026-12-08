@@ -1,5 +1,5 @@
 ---
-description: "Пошаговый урок: ваш первый аддон Garry's Mod на p_lib — манифест, переводы, настройка, консольная команда, сетевой запрос и окно."
+description: "Пошаговый урок: ваш первый аддон Garry's Mod на p_lib: манифест, переводы, настройка, консольная команда, сетевой запрос и окно."
 ---
 
 # Ваш первый аддон
@@ -150,4 +150,4 @@ A.Commands.Add("stats", {
 
 Папка `luals` лежит в [репозитории](https://github.com/PatocheOnGit/p_lib/tree/main/luals). Вы получите автодополнение, документацию и проверку типов для `PLib.*` и контекста `A.*`: `A.Confg` или `A.Config.Define(42, ...)` подчёркиваются.
 
-Дальше — [Основные понятия](./concepts) или [Lab](https://github.com/PatocheOnGit/p_lib/tree/main/p_lib_lab) как пример полного аддона.
+Дальше читайте [Основные понятия](./concepts) или [Lab](https://github.com/PatocheOnGit/p_lib/tree/main/p_lib_lab) как пример полного аддона.

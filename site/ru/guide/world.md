@@ -15,7 +15,7 @@ local near = PLib.Spatial.PlayersInRadius(pos, 300)
 local seen = PLib.Spatial.PlayersInCone(ply:EyePos(), ply:GetAimVector(), 30, 1000)
 ```
 
-Результаты `Trace.Line` и `Trace.Hull` — переиспользуемые таблицы: копируйте то, что хотите сохранить.
+Результаты `Trace.Line` и `Trace.Hull` являются переиспользуемыми таблицами: копируйте то, что хотите сохранить.
 
 ## Зоны
 
@@ -49,7 +49,7 @@ hook.Add("PLib.State.OnChanged", "my_addon", function(ply, key, value, before) e
 |---|---|
 | `self` | только сам игрок |
 | `all` | все |
-| `privilege` | игроки с привилегией (владелец — только если она у него есть) |
+| `privilege` | игроки с привилегией (владелец получает значение, только если у него есть привилегия) |
 | `nearby` | владелец и игроки в пределах `radius`; стирается, когда они уходят |
 | `none` | никто: только сервер |
 
