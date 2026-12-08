@@ -10,12 +10,12 @@ function Net.RegisterRequest(name, def)
     for _, spec in ipairs(def.fields or {}) do fields[#fields + 1] = spec end
     local replyFields = { { "_rid", "u16" } }
     for _, spec in ipairs(def.reply or {}) do replyFields[#replyFields + 1] = spec end
-    Net.Register(name, { dir = "toServer", fields = fields, rate = def.rate, privilege = def.privilege })
+    Net.Register(name, { dir = "toServer", fields = fields, rate = def.rate })
     Net.Register(name .. ".reply", { dir = "toClient", fields = replyFields })
     -- Refusals have their own message: the reply fields of a refused request do not exist.
     Net.Register(name .. ".fail", { dir = "toClient", fields = { { "_rid", "u16" }, { "_err", "str", 64 } } })
     local previous = requests[name]
-    requests[name] = { name = name, timeout = def.timeout or DEFAULT_TIMEOUT, answer = previous and previous.answer }
+    requests[name] = { name = name, timeout = def.timeout or DEFAULT_TIMEOUT, privilege = def.privilege, answer = previous and previous.answer }
     if SERVER then
         local function fail(ply, rid, err)
             Net.Send(name .. ".fail", { _rid = rid, _err = PLib.Util.Utf8Truncate(tostring(err or "refused"), 64) }, ply)
@@ -24,6 +24,10 @@ function Net.RegisterRequest(name, def)
             local request = requests[name]
             local rid = data._rid
             data._rid = nil
+            if request.privilege and not PLib.Perm.Has(ply, request.privilege) then
+                Net.abuse[ply] = (Net.abuse[ply] or 0) + 1
+                return fail(ply, rid, "denied")
+            end
             if not request.answer then return fail(ply, rid, "no_handler") end
             local ok, success, result = xpcall(request.answer, debug.traceback, ply, data)
             if not ok then

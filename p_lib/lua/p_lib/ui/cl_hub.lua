@@ -174,10 +174,17 @@ end
 
 function ROW:Setup(spec)
     self.spec = spec
-    self.editor, self.update = Hub.Editor(self, spec.def, spec.get(), spec.set, spec.valueLabel)
+    self.editor, self.update = Hub.Editor(self, spec.def, spec.get(), function(value)
+        spec.set(value)
+        if IsValid(self) then self:InvalidateLayout() end
+    end, spec.valueLabel)
     self.reset = vgui.Create("PLib.IconButton", self)
     self.reset:SetIcon("refresh")
-    self.reset.DoClick = spec.reset
+    self.reset.DoClick = function()
+        spec.reset()
+        self:Refresh()
+        self:InvalidateLayout()
+    end
     UI.SetTooltip(self.reset, PLib.L("ui.reset"))
 end
 

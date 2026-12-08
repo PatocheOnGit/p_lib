@@ -76,6 +76,8 @@ A.Net.RequestAsync("balance"):Then(function(reply) print(reply.money) end, funct
 A.Net.Request("balance", {}, function(ok, result) end, 5)                   -- callback form, 5 s timeout
 ```
 
+A player without the privilege gets the error `denied` right away; `timeout` means the server did not answer in time.
+
 ## Streams
 
 Payloads bigger than a net message (64 KB) are split, compressed and reassembled, with a per-player quota.

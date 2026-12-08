@@ -44,7 +44,7 @@ Suite("p_lib_lab", "client.requests", { realm = "client", timeout = 15 }, functi
     if allowed then
         t:Check("privileged request answered", okSecret and secret.ok == true, secret)
     else
-        t:Check("privileged request silently dropped", not okSecret and secret == "timeout", secret)
+        t:Check("privileged request refused right away", not okSecret and secret == "denied", secret)
     end
 end)
 

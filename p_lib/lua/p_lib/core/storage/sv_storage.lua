@@ -330,10 +330,11 @@ function Storage.Init()
     local driver = factory(settings, function(err)
         Log.Error("%s unavailable (%s): shared tables use the local SQLite database until it is fixed", name, tostring(err))
         local pending = Storage.shared and Storage.shared.queue or {}
+        if Storage.shared then Storage.shared.queue = {} end
         Storage.shared = Storage.localDriver
         Storage.sharedName = "sqlite"
-        for _, run in ipairs(pending) do run() end
         Storage.MarkReady(Storage.shared)
+        for _, run in ipairs(pending) do run() end
     end)
     if driver then
         Storage.shared = driver

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.1 (2026-12-08)
+
+Fixed:
+
+- Security: `PLib.Audio.IsAllowedURL` accepted `https://allowed.com@other.com/...`, so a stream could reach a host outside `p_lib.audioDomains`. URLs with credentials, spaces, line breaks or backslashes are now refused.
+- Console commands now read the raw command line: the engine split arguments on `:`, so SteamIDs (`STEAM_0:1:123`) and URLs typed in the console arrived in pieces.
+- `p_lib config <key> <value>` can set a text setting that looks like a number (`p_lib config p_lib.workshopId "123456789"` was refused).
+- A request (`Net.RegisterRequest`) refused for lack of privilege now answers `denied` right away instead of timing out after 10 seconds.
+- When MySQL could not be reached, queued queries on shared tables ran on SQLite before those tables were created ("no such table" at the first start).
+- Settings hub: changing or resetting a player preference now refreshes its row (reset button, value shown).
+- Event listeners owned by removed panels are cleaned up as new ones are added; they were kept until the next change of the menu size.
+- Simulator: the console splits `{ } ( ) ' :` into separate arguments, like the engine.
+
 ## 1.2.0 (2026-12-07)
 
 Added:

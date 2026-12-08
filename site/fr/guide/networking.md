@@ -76,6 +76,8 @@ A.Net.RequestAsync("balance"):Then(function(reply) print(reply.money) end, funct
 A.Net.Request("balance", {}, function(ok, result) end, 5)                   -- forme callback, délai de 5 s
 ```
 
+Un joueur sans le privilège reçoit tout de suite l'erreur `denied` ; `timeout` signifie que le serveur n'a pas répondu à temps.
+
 ## Flux
 
 Les données plus grosses qu'un message net (64 Ko) sont découpées, compressées et réassemblées, avec un quota par joueur.

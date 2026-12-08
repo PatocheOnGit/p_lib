@@ -13,7 +13,7 @@ p_lib does nothing on its own: you install it because an addon needs it.
 3. Restart the server. The console shows:
 
 ```
-[p_lib] v1.2.0 loaded in 65.0 ms (1 addon)
+[p_lib] v1.2.1 loaded in 65.0 ms (1 addon)
 ```
 
 p_lib sends its own Workshop item to players (fonts and icons) through `resource.AddWorkshop`. When it is installed from the Workshop it finds its item id by itself; with a local copy, give it the id: `p_lib config p_lib.workshopId "123456789"`.

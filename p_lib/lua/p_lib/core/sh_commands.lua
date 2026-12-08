@@ -214,21 +214,22 @@ function Commands.Root(command, ns)
     Commands.roots[command] = r
     r.subs.help = helpSub(r)
     r.order[1] = "help"
-    concommand.Add(command, function(ply, _, args)
+    concommand.Add(command, function(ply, _, args, argStr)
         local actor = IsValid(ply) and ply or PLib.Console
+        -- args gets split on ":" by the engine (SteamIDs, URLs)
+        local tokens = type(argStr) == "string" and Util.SplitArgs(argStr) or args
         if SERVER then
             if actor ~= PLib.Console and not limiter:Take(actor) then return end
-            Commands.Run(command, actor, args, "console")
+            Commands.Run(command, actor, tokens, "console")
             return
         end
-        local subName = string.lower(args[1] or "help")
+        local subName = string.lower(tokens[1] or "help")
         local spec = r.subs[subName]
         if spec and (spec.realm == "client" or spec.realm == "shared") then
-            Commands.Run(command, LocalPlayer(), args, "console")
+            Commands.Run(command, LocalPlayer(), tokens, "console")
         else
-            local parts = {}
-            for i, token in ipairs(args) do parts[i] = string.find(token, "%s") and ("\"" .. token .. "\"") or token end
-            Net.SendToServer("p_lib.cmd", { command = command, line = table.concat(parts, " ") })
+            local line = type(argStr) == "string" and Util.Trim(argStr) or table.concat(args, " ")
+            Net.SendToServer("p_lib.cmd", { command = command, line = Util.Utf8Truncate(line, 400) })
         end
     end, autocomplete(r), "p_lib command for " .. ns)
     return r

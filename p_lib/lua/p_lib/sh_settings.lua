@@ -82,8 +82,11 @@ S.Commands.Add("config", {
         if not Config.defs[args.key] or not Config.CanEdit(ctx.actor, args.key) then return ctx:Reply("config.unknown_key", { key = args.key }, PLib.NOTIFY_ERROR) end
         if not args.value then return reply(ctx, args.key .. " = " .. util.TableToJSON({ Config.Get(args.key) })) end
         local parsed = util.JSONToTable("[" .. args.value .. "]")
-        local value
-        if parsed ~= nil then value = parsed[1] else value = args.value end
+        local value = args.value
+        if parsed ~= nil and parsed[1] ~= nil then
+            value = parsed[1]
+            if not PLib.Schema.Check(Config.defs[args.key], value) and PLib.Schema.Check(Config.defs[args.key], args.value) then value = args.value end
+        end
         local ok, reason = Config.Set(args.key, value, ctx.actor)
         if not ok then return ctx:Reply(reason, { key = args.key }, PLib.NOTIFY_ERROR) end
         reply(ctx, args.key .. " = " .. util.TableToJSON({ Config.Get(args.key) }))

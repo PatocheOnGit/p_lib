@@ -558,8 +558,11 @@ function Realm:RunCommand(ply, line)
             local close = rest:find('"', i + 1, true) or #rest + 1
             args[#args + 1] = rest:sub(i + 1, close - 1)
             i = close + 1
+        elseif c:match("[{}()':]") then
+            args[#args + 1] = c
+            i = i + 1
         else
-            local stop = rest:find('[%s"]', i) or #rest + 1
+            local stop = rest:find("[%s\"{}()':]", i) or #rest + 1
             args[#args + 1] = rest:sub(i, stop - 1)
             i = stop
         end

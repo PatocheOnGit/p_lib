@@ -1,4 +1,4 @@
-# p_lib API reference (1.2.0)
+# p_lib API reference (1.2.1)
 
 Everything lives under the `PLib` global. Addons should go through their context (`PLib.Get(id)`, see the [guide](guide.md)), which prefixes names, settings, network messages and tables for them.
 

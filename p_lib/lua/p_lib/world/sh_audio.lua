@@ -23,8 +23,10 @@ function Audio.IsValidPath(path)
 end
 
 function Audio.IsAllowedURL(url)
-    if type(url) ~= "string" or #url > 512 then return false end
-    local host = string.match(url, "^https://([%w%-%.]+)[/:]?")
+    if type(url) ~= "string" or #url > 512 or string.find(url, "[%s%c\"'<>\\]") then return false end
+    local authority = string.match(url, "^https://([^/?#]+)")
+    if not authority or string.find(authority, "@", 1, true) then return false end
+    local host = string.match(authority, "^([%w%-%.]+):?%d*$")
     if not host then return false end
     host = string.lower(host)
     for _, pattern in ipairs(PLib.Config.Get("p_lib.audioDomains")) do
