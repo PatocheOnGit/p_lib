@@ -36,6 +36,10 @@ print(A.L("shop.title"))
 
 В репозитории есть **p_lib Lab** — аддон, который использует все части библиотеки, запускает все наборы тестов в игре и показывает все компоненты. Если сомневаетесь, посмотрите, как это сделано в лаборатории: [`p_lib_lab/`](https://github.com/PatocheOnGit/p_lib/tree/main/p_lib_lab).
 
+::: info Это другой PLib
+p_lib от PatocheOnGit не связан с [PLib от Pika Software](https://github.com/Pika-Software/plib) — более старой библиотекой для Garry's Mod, архивированной в 2023 году.
+:::
+
 ## Что дальше
 
 - Вы держите сервер: [Установка](./install).

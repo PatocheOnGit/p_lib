@@ -36,6 +36,10 @@ print(A.L("shop.title"))
 
 Das Repository enthält **p_lib Lab**, ein Addon, das jeden Teil der Bibliothek nutzt, alle Testreihen im Spiel ausführt und jede Komponente zeigt. Im Zweifel schauen Sie nach, wie das Lab es macht: [`p_lib_lab/`](https://github.com/PatocheOnGit/p_lib/tree/main/p_lib_lab).
 
+::: info Nicht dasselbe PLib
+p_lib von PatocheOnGit hat nichts mit [PLib von Pika Software](https://github.com/Pika-Software/plib) zu tun, einer älteren Garry's-Mod-Bibliothek, die 2023 archiviert wurde.
+:::
+
 ## Nächste Schritte
 
 - Sie betreiben einen Server: [Installation](./install).

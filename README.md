@@ -33,6 +33,8 @@ p_lib loads the addons built on it, in dependency order, with failures isolated.
 
 Personal library, MIT licensed. The model addon is `p_lib_lab`, which uses every feature and runs every test.
 
+> p_lib by PatocheOnGit is not related to [PLib by Pika Software](https://github.com/Pika-Software/plib), an older Garry's Mod library archived in 2023.
+
 ## On the Steam Workshop
 
 | Item | What it is |
