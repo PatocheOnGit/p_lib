@@ -76,7 +76,7 @@ A.Net.RequestAsync("balance"):Then(function(reply) print(reply.money) end, funct
 A.Net.Request("balance", {}, function(ok, result) end, 5)                   -- форма с обратным вызовом, тайм-аут 5 с
 ```
 
-Игрок без привилегии сразу получает ошибку `denied`; `timeout` означает, что сервер не ответил вовремя.
+Игрок без привилегии сразу получает ошибку `denied`, игрок, который спрашивает слишком часто, получает `rate`; `timeout` означает, что сервер не ответил вовремя.
 
 ## Потоки
 

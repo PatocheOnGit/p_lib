@@ -98,9 +98,9 @@ function Toasts.Paint()
     if #remaining == 0 then hook.Remove("HUDPaint", HOOK) end
 end
 
-hook.Add("PLib.Notify.Show", "PLib.UI.Toasts", function(kind, text)
+hook.Add("PLib.Notify.Show", "PLib.UI.Toasts", function(kind, text, ns)
     if not Toasts.Enabled() then return end
     Toasts.Push(text, kind)
-    MsgC(Color(124, 158, 255), "[p_lib] ", color_white, text, "\n")
+    MsgC(Color(124, 158, 255), "[" .. tostring(ns or "p_lib") .. "] ", color_white, text, "\n")
     return true
 end)

@@ -45,6 +45,57 @@ S.Commands.Add("status", {
     end,
 })
 
+local function report()
+    local lines = {}
+    local function add(fmt, ...) lines[#lines + 1] = select("#", ...) > 0 and string.format(fmt, ...) or fmt end
+    local function installed(name)
+        return util.IsBinaryModuleInstalled and util.IsBinaryModuleInstalled(name) and "yes" or "no"
+    end
+    local modules = Util.SortedKeys(PLib.LoadedModules or {})
+    local content = Util.SortedKeys(PLib.Content and PLib.Content.items or {})
+    add("p_lib report, %s", os.date("%Y-%m-%d %H:%M"))
+    add("p_lib %s (%s) | GMod %s %s | %s", PLib.VERSION, tostring(PLib.Build), tostring(VERSIONSTR or VERSION or "?"), tostring(BRANCH or ""), Util.Platform())
+    add("gamemode %s | map %s | players %d/%d | uptime %d min",
+        engine and engine.ActiveGamemode and engine.ActiveGamemode() or "?", game.GetMap and game.GetMap() or "?",
+        player.GetCount and player.GetCount() or #player.GetAll(), game.MaxPlayers and game.MaxPlayers() or 0, math.floor(CurTime() / 60))
+    add("storage %s | CAMI %s | language %s (game language %s)", tostring(PLib.Storage and PLib.Storage.sharedName or "-"),
+        PLib.Perm.UsesCAMI() and "yes" or "no", tostring(Config.Get("p_lib.language")), Config.Get("p_lib.useGameLanguage") and "on" or "off")
+    add("modules %s", #modules > 0 and table.concat(modules, ", ") or "-")
+    add("binary modules: mysqloo %s, reqwest %s, chttp %s", installed("mysqloo"), installed("reqwest"), installed("chttp"))
+    if PLib.Http and PLib.Http.Backend then
+        add("http %s, backend %s", Config.Get("p_lib.httpEnabled") and "on" or "off", tostring(select(2, PLib.Http.Backend())))
+    end
+    add("workshop content %s", #content > 0 and table.concat(content, ", ") or "none")
+    add("addons:")
+    for _, entry in ipairs(Addons.Status()) do
+        add("  %-24s %-10s %-8s %6.1f ms  %s", entry.id, entry.version, entry.state, entry.ms, entry.reason or "")
+    end
+    if PLib.Integrations and PLib.Integrations.Status then
+        local active = {}
+        for _, entry in ipairs(PLib.Integrations.Status()) do
+            if entry.active then active[#active + 1] = entry.id end
+        end
+        add("integrations %s", #active > 0 and table.concat(active, ", ") or "-")
+    end
+    add("problems: %d", #Addons.problems)
+    for _, issue in ipairs(Addons.problems) do add("  ! %s: %s", tostring(issue.id), issue.text) end
+    return lines
+end
+
+PLib.Report = report
+
+S.Commands.Add("report", {
+    privilege = "status",
+    help = "commands.help.report",
+    run = function(ctx)
+        local lines = report()
+        for _, line in ipairs(lines) do ctx:Print(line) end
+        file.CreateDir("p_lib")
+        file.Write("p_lib/report.txt", table.concat(lines, "\n") .. "\n")
+        ctx:Print("saved to garrysmod/data/p_lib/report.txt")
+    end,
+})
+
 S.Commands.Add("boot", {
     realm = "shared",
     privilege = "status",

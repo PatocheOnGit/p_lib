@@ -9,6 +9,7 @@ Type them in the console (`p_lib <sub> ...`). Commands marked **client** run on 
 | Command | Privilege | Runs | What it does |
 |---|---|---|---|
 | `p_lib status` | `p_lib.status` | server | Addons, versions and storage driver |
+| `p_lib report` | `p_lib.status` | server | One summary to copy when asking for help (versions, platform, storage, problems), also saved to `data/p_lib/report.txt`; no address, password or hostname |
 | `p_lib boot [count]` | `p_lib.status` | where typed | Time spent loading p_lib: phases and slowest files |
 | `p_lib version` | everyone | where typed | p_lib version |
 | `p_lib config [key] [value]` | `<namespace>.config` of the setting | server | List or change settings (JSON value) |

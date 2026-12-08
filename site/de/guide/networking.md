@@ -76,7 +76,7 @@ A.Net.RequestAsync("balance"):Then(function(reply) print(reply.money) end, funct
 A.Net.Request("balance", {}, function(ok, result) end, 5)                   -- Callback-Form, 5 s Zeitlimit
 ```
 
-Ein Spieler ohne die Berechtigung bekommt sofort den Fehler `denied`; `timeout` heißt, dass der Server nicht rechtzeitig geantwortet hat.
+Ein Spieler ohne die Berechtigung bekommt sofort den Fehler `denied`, ein Spieler, der zu oft fragt, bekommt `rate`; `timeout` heißt, dass der Server nicht rechtzeitig geantwortet hat.
 
 ## Streams
 

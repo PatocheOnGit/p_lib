@@ -37,6 +37,7 @@ Do not install p_lib twice (Workshop item and folder, or two versions). p_lib de
 | `p_lib config_export <addon>` / `config_import <addon>` | save or restore the settings of an addon in `data/p_lib/exports/` |
 | `p_lib integrations` | gamemodes and addons detected (DarkRP, ULX, vehicles...) |
 | `p_lib boot` | load time by phase and slowest files |
+| `p_lib report` | summary to copy when asking for help, also saved in `data/p_lib/report.txt` |
 
 The complete list is in the [commands reference](/reference/commands).
 

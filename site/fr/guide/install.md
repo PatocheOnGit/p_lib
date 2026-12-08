@@ -36,6 +36,7 @@ N'installez pas p_lib deux fois (item Workshop et dossier, ou deux versions). p_
 | `p_lib config <clé> <JSON>` | changer un réglage depuis la console |
 | `p_lib config_export <addon>` / `config_import <addon>` | sauvegarder ou restaurer les réglages d'un addon dans `data/p_lib/exports/` |
 | `p_lib integrations` | gamemodes et addons détectés (DarkRP, ULX, véhicules...) |
+| `p_lib report` | résumé à copier pour demander de l'aide, aussi enregistré dans `data/p_lib/report.txt` |
 | `p_lib boot` | temps de chargement par phase et fichiers les plus lents |
 
 La liste complète est dans la [référence des commandes](/fr/reference/commands).

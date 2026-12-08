@@ -166,6 +166,7 @@ return {
             hosts = "Hôtes que le serveur et les joueurs peuvent joindre (HTTP, images, par addon)",
             config_export = "Enregistrer les réglages modifiés d'un namespace dans data/p_lib/exports/",
             config_import = "Charger les réglages d'un namespace depuis data/p_lib/exports/",
+            report = "Résumé à copier pour demander de l'aide (versions, plateforme, stockage, problèmes), aussi enregistré dans data/p_lib/report.txt",
             netstats = "Messages réseau envoyés, reçus et rejetés",
             boot = "Temps de chargement de p_lib : étapes et fichiers les plus lents",
             palette = "Ouvrir la palette de commandes (associe une touche à p_lib palette)",

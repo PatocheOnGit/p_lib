@@ -169,6 +169,7 @@ return {
             hosts = "Hosts que o servidor e os jogadores podem acessar (HTTP, imagens, por addon)",
             config_export = "Salvar as configurações alteradas de um namespace em data/p_lib/exports/",
             config_import = "Carregar as configurações de um namespace de data/p_lib/exports/",
+            report = "Resumo para copiar ao pedir ajuda (versões, plataforma, armazenamento, problemas), também salvo em data/p_lib/report.txt",
         },
     },
     addons = {

@@ -4,18 +4,27 @@ local requests = {}
 local pending = {}
 local nextId = 0
 local DEFAULT_TIMEOUT = 10
+local DEFAULT_RATE = { 5, 1 }
 
 function Net.RegisterRequest(name, def)
     local fields = { { "_rid", "u16" } }
     for _, spec in ipairs(def.fields or {}) do fields[#fields + 1] = spec end
     local replyFields = { { "_rid", "u16" } }
     for _, spec in ipairs(def.reply or {}) do replyFields[#replyFields + 1] = spec end
-    Net.Register(name, { dir = "toServer", fields = fields, rate = def.rate })
+    -- the net limit is twice the request's own so a flooding client gets "rate" a few times, then nothing
+    local rate = def.rate or DEFAULT_RATE
+    Net.Register(name, { dir = "toServer", fields = fields, rate = { rate[1] * 2, rate[2] * 2 } })
     Net.Register(name .. ".reply", { dir = "toClient", fields = replyFields })
     -- Refusals have their own message: the reply fields of a refused request do not exist.
     Net.Register(name .. ".fail", { dir = "toClient", fields = { { "_rid", "u16" }, { "_err", "str", 64 } } })
     local previous = requests[name]
-    requests[name] = { name = name, timeout = def.timeout or DEFAULT_TIMEOUT, privilege = def.privilege, answer = previous and previous.answer }
+    requests[name] = {
+        name = name,
+        timeout = def.timeout or DEFAULT_TIMEOUT,
+        privilege = def.privilege,
+        limiter = PLib.RateLimit.New(rate[1], rate[2]),
+        answer = previous and previous.answer,
+    }
     if SERVER then
         local function fail(ply, rid, err)
             Net.Send(name .. ".fail", { _rid = rid, _err = PLib.Util.Utf8Truncate(tostring(err or "refused"), 64) }, ply)
@@ -24,6 +33,10 @@ function Net.RegisterRequest(name, def)
             local request = requests[name]
             local rid = data._rid
             data._rid = nil
+            if not request.limiter:Take(ply) then
+                Net.abuse[ply] = (Net.abuse[ply] or 0) + 1
+                return fail(ply, rid, "rate")
+            end
             if request.privilege and not PLib.Perm.Has(ply, request.privilege) then
                 Net.abuse[ply] = (Net.abuse[ply] or 0) + 1
                 return fail(ply, rid, "denied")

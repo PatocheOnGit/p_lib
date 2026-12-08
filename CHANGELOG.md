@@ -4,6 +4,20 @@
 
 Added:
 
+- `p_lib report`: one summary to copy when asking for help (p_lib and GMod versions, platform, gamemode, storage, CAMI, modules, binary modules, addons, integrations, problems), also saved to `data/p_lib/report.txt`. No address, password or hostname.
+- Settings hub: text fields now save when they lose focus, not only on Enter.
+
+Changed:
+
+- A request (`Net.RegisterRequest`) sent too often now answers `rate` instead of timing out. The network limit is twice the request's own, so a flooding client gets a few `rate` answers, then nothing.
+- Toasts print the addon's name in the console instead of always `[p_lib]`.
+
+Fixed:
+
+- A dropdown opened near the right edge of the screen could overflow once its menu was widened to the dropdown's width.
+
+Translations:
+
 - Russian, Brazilian Portuguese and German for every text of p_lib and p_lib Lab (`ru`, `pt-br`, `de`), with the Russian plural forms.
 - Documentation site in Russian, Brazilian Portuguese and German: home page, menus, and the guide pages from the overview to the world tools (install, first addon, concepts, manifest, context, settings, translations, networking, storage, commands). The other pages link to the English version.
 

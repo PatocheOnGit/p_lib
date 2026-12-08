@@ -148,11 +148,22 @@ function Hub.Editor(parent, def, value, commit, valueLabel)
         toText = encode
         fromText = function(text) return parseJSON(def, text) end
     end
-    entry:SetValue(toText(value))
+    local saved = toText(value)
+    entry:SetValue(saved)
     entry:SetValidator(function(text) return fromText(text) ~= nil end)
-    entry.OnEnter = function(self)
-        local parsed = fromText(self:GetValue())
-        if parsed ~= nil then commit(parsed) end
+    local function save(self)
+        local text = self:GetValue()
+        if text == saved then return end
+        local parsed = fromText(text)
+        if parsed == nil then return end
+        saved = text
+        commit(parsed)
+    end
+    entry.OnEnter = save
+    local loseFocus = entry.OnLoseFocus
+    entry.OnLoseFocus = function(self, ...)
+        if loseFocus then loseFocus(self, ...) end
+        save(self)
     end
     if kind == "color" then
         local paint = entry.Paint
@@ -162,7 +173,11 @@ function Hub.Editor(parent, def, value, commit, valueLabel)
             if swatch then Draw.Box(w - h + S(6), S(6), h - S(12), h - S(12), swatch, S(3)) end
         end
     end
-    return entry, function(v) if not entry:HasFocus() then entry:SetValue(toText(v)) end end
+    return entry, function(v)
+        if entry:HasFocus() then return end
+        saved = toText(v)
+        entry:SetValue(saved)
+    end
 end
 
 local ROW = {}

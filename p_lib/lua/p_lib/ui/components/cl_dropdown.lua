@@ -49,6 +49,7 @@ function PANEL:DoClick()
     local x, y = self:LocalToScreen(0, self:GetTall() + S(2))
     local menu = UI.Menu(items, x, y)
     menu:SetWide(math.max(menu:GetWide(), self:GetWide()))
+    menu:SetPos(UI.Layout.Fit(x, y, menu:GetWide(), menu:GetTall(), ScrW(), ScrH()))
 end
 
 function PANEL:Paint(w, h)

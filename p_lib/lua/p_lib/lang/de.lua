@@ -169,6 +169,7 @@ return {
             hosts = "Hosts, die Server und Spieler erreichen dürfen (HTTP, Bilder, pro Addon)",
             config_export = "Geänderte Einstellungen eines Namespace in data/p_lib/exports/ speichern",
             config_import = "Einstellungen eines Namespace aus data/p_lib/exports/ laden",
+            report = "Zusammenfassung zum Kopieren, wenn Sie Hilfe brauchen (Versionen, Plattform, Speicher, Probleme), auch in data/p_lib/report.txt gespeichert",
         },
     },
     addons = {

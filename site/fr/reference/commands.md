@@ -9,6 +9,7 @@ Tapez-les dans la console (`p_lib <sub> ...`). Les commandes marquées **client*
 | Commande | Privilège | S'exécute | Ce qu'elle fait |
 |---|---|---|---|
 | `p_lib status` | `p_lib.status` | serveur | Addons, versions et pilote de stockage |
+| `p_lib report` | `p_lib.status` | serveur | Résumé à copier pour demander de l'aide (versions, plateforme, stockage, problèmes), aussi enregistré dans `data/p_lib/report.txt` ; ni adresse, ni mot de passe, ni nom du serveur |
 | `p_lib boot [nombre]` | `p_lib.status` | là où elle est tapée | Temps de chargement de p_lib : phases et fichiers les plus lents |
 | `p_lib version` | tout le monde | là où elle est tapée | Version de p_lib |
 | `p_lib config [clé] [valeur]` | `<namespace>.config` du réglage | serveur | Lister ou modifier les réglages (valeur JSON) |

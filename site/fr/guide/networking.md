@@ -76,7 +76,7 @@ A.Net.RequestAsync("balance"):Then(function(reply) print(reply.money) end, funct
 A.Net.Request("balance", {}, function(ok, result) end, 5)                   -- forme callback, délai de 5 s
 ```
 
-Un joueur sans le privilège reçoit tout de suite l'erreur `denied` ; `timeout` signifie que le serveur n'a pas répondu à temps.
+Un joueur sans le privilège reçoit tout de suite l'erreur `denied`, un joueur qui demande trop souvent reçoit `rate` ; `timeout` signifie que le serveur n'a pas répondu à temps.
 
 ## Flux
 
