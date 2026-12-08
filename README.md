@@ -18,7 +18,10 @@
 
 <p align="center">
   <a href="https://patocheongit.github.io/p_lib/">Documentation</a> ·
-  <a href="https://patocheongit.github.io/p_lib/fr/">Documentation en français</a> ·
+  <a href="https://patocheongit.github.io/p_lib/fr/">Français</a> ·
+  <a href="https://patocheongit.github.io/p_lib/ru/">Русский</a> ·
+  <a href="https://patocheongit.github.io/p_lib/pt-br/">Português</a> ·
+  <a href="https://patocheongit.github.io/p_lib/de/">Deutsch</a> ·
   <a href="https://patocheongit.github.io/p_lib/guide/first-addon">First addon</a> ·
   <a href="https://patocheongit.github.io/p_lib/api/">API</a> ·
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3851389983">Workshop</a>

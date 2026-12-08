@@ -1,0 +1,22 @@
+{
+	"outline": "Auf dieser Seite",
+	"prev": "Vorherige Seite",
+	"next": "Nächste Seite",
+	"lastUpdated": "Aktualisiert am",
+	"returnToTop": "Nach oben",
+	"menu": "Menü",
+	"appearance": "Darstellung",
+	"toLight": "Zum hellen Design wechseln",
+	"toDark": "Zum dunklen Design wechseln",
+	"language": "Sprache wechseln",
+	"notFound": "Seite nicht gefunden",
+	"backHome": "Zur Startseite",
+	"search": {
+		"button": "Suchen",
+		"noResults": "Keine Ergebnisse für",
+		"reset": "Leeren",
+		"select": "auswählen",
+		"navigate": "navigieren",
+		"close": "schließen"
+	}
+}

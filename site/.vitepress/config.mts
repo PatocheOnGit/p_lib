@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type DefaultTheme, type HeadConfig } from "vitepress";
 import llmstxt from "vitepress-plugin-llms";
-import { messages, PREFIX, type Lang } from "./i18n";
+import { messages, PREFIX, LOCALES, type Lang } from "./i18n";
 
 const SITE = "https://patocheongit.github.io/p_lib/";
 const REPO = "https://github.com/PatocheOnGit/p_lib";
@@ -12,7 +14,19 @@ export const WORKSHOP = {
 	p_chat: "https://steamcommunity.com/sharedfiles/filedetails/?id=3851692689",
 };
 
-const TEXT = { en: messages.en.site, fr: messages.fr.site };
+const TEXT = Object.fromEntries(LOCALES.map(({ lang }) => [lang, messages[lang].site])) as Record<Lang, typeof messages.en.site>;
+const OTHERS = LOCALES.filter(({ lang }) => lang !== "en");
+const SITE_DIR = fileURLToPath(new URL("..", import.meta.url));
+
+function translated(lang: Lang, link: string): boolean {
+	if (lang === "en") return true;
+	const page = link.endsWith("/") ? link + "index" : link;
+	return existsSync(SITE_DIR + lang + page + ".md");
+}
+
+function localLink(lang: Lang, link: string): string {
+	return translated(lang, link) ? PREFIX[lang] + link : link;
+}
 
 const KEYWORDS = "Garry's Mod, GMod, GLua, Lua library, GMod addon, Garry's Mod addon development, DarkRP, Derma, DHTML, Preact, net library, gmod framework";
 
@@ -36,7 +50,7 @@ function groups(list: [string, string[]][], lang: Lang): DefaultTheme.SidebarIte
 	const labels = messages[lang].sidebar as { groups: Record<string, string>; pages: Record<string, string> };
 	return list.map(([key, links]) => ({
 		text: labels.groups[key],
-		items: links.map((link) => ({ text: labels.pages[link] ?? link, link: PREFIX[lang] + link })),
+		items: links.map((link) => ({ text: labels.pages[link] ?? link, link: localLink(lang, link) })),
 	}));
 }
 
@@ -46,9 +60,9 @@ function themeFor(lang: Lang): DefaultTheme.Config {
 	const ui = messages[lang].theme;
 	return {
 		nav: [
-			{ text: t.nav.guide, link: prefix + "/guide/", activeMatch: "/guide/" },
-			{ text: t.nav.api, link: prefix + "/api/", activeMatch: "/api/|/reference/" },
-			{ text: t.nav.examples, link: prefix + "/examples/", activeMatch: "/examples/" },
+			{ text: t.nav.guide, link: localLink(lang, "/guide/"), activeMatch: "/guide/" },
+			{ text: t.nav.api, link: localLink(lang, "/api/"), activeMatch: "/api/|/reference/" },
+			{ text: t.nav.examples, link: localLink(lang, "/examples/"), activeMatch: "/examples/" },
 			{ text: t.nav.workshop, items: [
 				{ text: "p_lib", link: WORKSHOP.p_lib },
 				{ text: "p_lib Lab", link: WORKSHOP.lab },
@@ -84,11 +98,13 @@ function pageUrl(relativePath: string): string {
 }
 
 function langOf(relativePath: string): Lang {
-	return relativePath.startsWith("fr/") ? "fr" : "en";
+	const found = OTHERS.find(({ lang }) => relativePath.startsWith(lang + "/"));
+	return found ? found.lang : "en";
 }
 
 function englishPath(relativePath: string): string {
-	return relativePath.replace(/^fr\//, "");
+	const lang = langOf(relativePath);
+	return lang === "en" ? relativePath : relativePath.slice(lang.length + 1);
 }
 
 export default defineConfig({
@@ -98,10 +114,10 @@ export default defineConfig({
 	cleanUrls: true,
 	lastUpdated: true,
 	sitemap: { hostname: SITE },
-	locales: {
-		root: { label: "English", lang: "en-US", titleTemplate: ":title | " + TEXT.en.titleSuffix, description: TEXT.en.description, themeConfig: themeFor("en") },
-		fr: { label: "Français", lang: "fr-FR", link: "/fr/", titleTemplate: ":title | " + TEXT.fr.titleSuffix, description: TEXT.fr.description, themeConfig: themeFor("fr") },
-	},
+	locales: Object.fromEntries(LOCALES.map(({ lang, label, htmlLang }) => [
+		lang === "en" ? "root" : lang,
+		{ label, lang: htmlLang, ...(lang === "en" ? {} : { link: "/" + lang + "/" }), titleTemplate: ":title | " + TEXT[lang].titleSuffix, description: TEXT[lang].description, themeConfig: themeFor(lang) },
+	])),
 	head: [
 		["link", { rel: "icon", type: "image/png", href: "/p_lib/logo.png" }],
 		["link", { rel: "apple-touch-icon", href: "/p_lib/logo.png" }],
@@ -118,18 +134,18 @@ export default defineConfig({
 		const t = TEXT[lang];
 		const url = pageUrl(rel);
 		const en = pageUrl(englishPath(rel));
-		const fr = pageUrl("fr/" + englishPath(rel));
+		const locale = LOCALES.find((l) => l.lang === lang)!;
 		const isHome = englishPath(rel) === "index.md";
 		const title = isHome ? `${NAME}: ${t.tagline}` : `${pageData.title} | ${t.titleSuffix}`;
 		const description = pageData.description || t.description;
 		const image = SITE + "og.png";
 		const head: HeadConfig[] = [
 			["link", { rel: "canonical", href: url }],
-			["link", { rel: "alternate", hreflang: "en", href: en }],
-			["link", { rel: "alternate", hreflang: "fr", href: fr }],
+			...LOCALES.filter(({ lang: l }) => l === "en" || existsSync(SITE_DIR + l + "/" + englishPath(rel)))
+				.map(({ lang: l }): HeadConfig => ["link", { rel: "alternate", hreflang: l, href: l === "en" ? en : pageUrl(l + "/" + englishPath(rel)) }]),
 			["link", { rel: "alternate", hreflang: "x-default", href: en }],
-			["meta", { property: "og:locale", content: lang === "fr" ? "fr_FR" : "en_US" }],
-			["meta", { property: "og:locale:alternate", content: lang === "fr" ? "en_US" : "fr_FR" }],
+			["meta", { property: "og:locale", content: locale.og }],
+			...LOCALES.filter((l) => l.lang !== lang).map((l): HeadConfig => ["meta", { property: "og:locale:alternate", content: l.og }]),
 			["meta", { property: "og:type", content: isHome ? "website" : "article" }],
 			["meta", { property: "og:title", content: title }],
 			["meta", { property: "og:description", content: description }],
@@ -143,7 +159,7 @@ export default defineConfig({
 			["meta", { name: "twitter:description", content: description }],
 			["meta", { name: "twitter:image", content: image }],
 		];
-		const home = lang === "fr" ? SITE + "fr/" : SITE;
+		const home = lang === "en" ? SITE : SITE + lang + "/";
 		const graph: object[] = [];
 		if (isHome) {
 			graph.push(
@@ -197,7 +213,7 @@ export default defineConfig({
 				domain: "https://patocheongit.github.io",
 				title: "p_lib",
 				description: TEXT.en.tagline,
-				ignoreFiles: ["fr/**/*"],
+				ignoreFiles: OTHERS.map(({ lang }) => lang + "/**/*"),
 				details: "p_lib is a Lua library for Garry's Mod (GMod) addons. Addons declare a manifest in lua/p_lib_addons/<id>.lua and get a context (PLib.Get(id)) with prefixed settings, network messages, storage, permissions, commands and translations. Optional modules: dev, ui (native Derma), web (Preact on GMod Chromium), world (zones, player state, input, clock, 3D2D) and packs (items, integrations, bases, screens, http, data). Workshop: " + WORKSHOP.p_lib + " Source: " + REPO,
 			}),
 		],
@@ -211,16 +227,17 @@ export default defineConfig({
 		search: {
 			provider: "local",
 			options: {
-				locales: {
-					fr: { translations: {
-						button: { buttonText: messages.fr.theme.search.button, buttonAriaLabel: messages.fr.theme.search.button },
+				locales: Object.fromEntries(OTHERS.map(({ lang }) => {
+					const s = messages[lang].theme!.search;
+					return [lang, { translations: {
+						button: { buttonText: s.button, buttonAriaLabel: s.button },
 						modal: {
-							noResultsText: messages.fr.theme.search.noResults,
-							resetButtonTitle: messages.fr.theme.search.reset,
-							footer: { selectText: messages.fr.theme.search.select, navigateText: messages.fr.theme.search.navigate, closeText: messages.fr.theme.search.close },
+							noResultsText: s.noResults,
+							resetButtonTitle: s.reset,
+							footer: { selectText: s.select, navigateText: s.navigate, closeText: s.close },
 						},
-					} },
-				},
+					} }];
+				})),
 			},
 		},
 	},

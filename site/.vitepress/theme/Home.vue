@@ -16,13 +16,15 @@ const ITEMS = [
 	{ key: "p_lib", name: "p_lib", image: "/workshop/p_lib.png", link: WORKSHOP.p_lib },
 	{ key: "lab", name: "p_lib Lab", image: "/workshop/p_lib_lab.png", link: WORKSHOP.lab },
 ] as const;
-const STATS = [["24", "components"], ["10", "modules"], ["65", "tests"], ["MIT", "license"]] as const;
+const STATS = [["24", "components"], ["10", "modules"], ["66", "tests"], ["MIT", "license"]] as const;
 const FEATURES = ["loader", "security", "settings", "nativeUi", "webUi", "gameplay"] as const;
 const PATH = [["install", "/guide/install"], ["first", "/guide/first-addon"], ["concepts", "/guide/concepts"], ["api", "/api/"]] as const;
 
-const lang = computed<Lang>(() => (props.lang === "fr" ? "fr" : "en"));
+const lang = computed<Lang>(() => (props.lang && props.lang in messages ? props.lang : "en"));
 const t = computed(() => messages[lang.value].home);
 const prefix = computed(() => PREFIX[lang.value]);
+const FULL: Lang[] = ["en", "fr"];
+const link = (path: string) => withBase((FULL.includes(lang.value) || path.startsWith("/guide/") ? prefix.value : "") + path);
 
 const CODE = `-- lua/p_lib_addons/shop.lua
 return {
@@ -49,8 +51,8 @@ A.Net.Register("buy", { dir = "toServer", privilege = "use",
 				<p class="plh-headline">{{ t.headline }}</p>
 				<p class="plh-lead">{{ t.lead }}</p>
 				<div class="plh-actions">
-					<a class="plh-btn plh-btn--brand" :href="withBase(prefix + '/guide/first-addon')">{{ t.actions.start }}</a>
-					<a class="plh-btn" :href="withBase(prefix + '/api/')">{{ t.actions.api }}</a>
+					<a class="plh-btn plh-btn--brand" :href="link('/guide/first-addon')">{{ t.actions.start }}</a>
+					<a class="plh-btn" :href="link('/api/')">{{ t.actions.api }}</a>
 					<a class="plh-btn plh-btn--ghost" :href="WORKSHOP.p_lib" target="_blank" rel="noopener">{{ t.actions.subscribe }} ↗</a>
 				</div>
 			</div>
@@ -113,7 +115,7 @@ A.Net.Register("buy", { dir = "toServer", privilege = "use",
 			<h2>{{ t.path.title }}</h2>
 			<ol class="plh-path">
 				<li v-for="(step, i) in PATH" :key="step[0]">
-					<a :href="withBase(prefix + step[1])"><span class="plh-path__n">{{ String(i + 1).padStart(2, "0") }}</span><strong>{{ t.path.items[step[0]].title }}</strong><span>{{ t.path.items[step[0]].text }}</span></a>
+					<a :href="link(step[1])"><span class="plh-path__n">{{ String(i + 1).padStart(2, "0") }}</span><strong>{{ t.path.items[step[0]].title }}</strong><span>{{ t.path.items[step[0]].text }}</span></a>
 				</li>
 			</ol>
 		</section>

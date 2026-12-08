@@ -1,0 +1,22 @@
+{
+	"outline": "Nesta página",
+	"prev": "Página anterior",
+	"next": "Próxima página",
+	"lastUpdated": "Atualizado em",
+	"returnToTop": "Voltar ao topo",
+	"menu": "Menu",
+	"appearance": "Tema",
+	"toLight": "Mudar para o tema claro",
+	"toDark": "Mudar para o tema escuro",
+	"language": "Mudar de idioma",
+	"notFound": "Página não encontrada",
+	"backHome": "Voltar para o início",
+	"search": {
+		"button": "Pesquisar",
+		"noResults": "Nenhum resultado para",
+		"reset": "Limpar",
+		"select": "escolher",
+		"navigate": "navegar",
+		"close": "fechar"
+	}
+}

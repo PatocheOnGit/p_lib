@@ -1,0 +1,79 @@
+{
+	"eyebrow": "Lua-Bibliothek für Garry's Mod",
+	"headline": "Die gemeinsame Bibliothek für Garry's-Mod-Addons",
+	"lead": "Laden, sicheres Netzwerk, Einstellungen, Übersetzungen, Speicher, Gameplay-Werkzeuge und zwei Oberflächen-Kits (nativ und HTML), die gleich aussehen. Schreiben Sie das Addon, nicht die Infrastruktur.",
+	"actions": {
+		"start": "Erstes Addon bauen",
+		"api": "API-Referenz",
+		"subscribe": "Im Workshop abonnieren",
+		"github": "Quellcode auf GitHub",
+		"open": "Im Workshop ansehen"
+	},
+	"stats": {
+		"components": "Oberflächen-Komponenten",
+		"modules": "optionale Module und Packs",
+		"tests": "Offline-Tests",
+		"license": "Lizenz"
+	},
+	"workshop": {
+		"title": "Im Steam Workshop",
+		"lead": "Fügen Sie sie der Kollektion Ihres Servers hinzu. p_lib tut allein nichts: Die darauf gebauten Addons brauchen es.",
+		"p_lib": "Die Bibliothek. Für jedes darauf gebaute Addon nötig.",
+		"lab": "Alle Komponenten, alle Demos und alle Testreihen, im Spiel."
+	},
+	"built": {
+		"title": "Mit p_lib gebaut",
+		"badge": "Erstes Addon",
+		"p_chat": "Ein moderner Chat, der den Standard-Chat ersetzt: Markdown, Emoji, private Nachrichten, Autovervollständigung, Abzeichen und Titel. DarkRP, TTT und Admin-Mods funktionieren weiter."
+	},
+	"features": {
+		"title": "Was Sie bekommen",
+		"items": {
+			"loader": {
+				"title": "p_lib lädt Ihr Addon",
+				"text": "Ein Manifest gibt Ihre Dateien, Abhängigkeiten und genutzten Module an. Reihenfolge der Abhängigkeiten, Versionsbereiche, isolierte Fehler, kein Autorun-Wettlauf."
+			},
+			"security": {
+				"title": "Standardmäßig sicher",
+				"text": "Typisierte und begrenzte Netzwerknachrichten, Ratenlimits und Berechtigungen werden vor Ihrem Handler geprüft, Einstellungen durch Schemas validiert. Der Server entscheidet immer."
+			},
+			"settings": {
+				"title": "Einstellungen, Übersetzungen, Rechte",
+				"text": "Gespeicherte und replizierte Einstellungen, ein erzeugtes Einstellungsmenü, Spieler-Präferenzen, Pluralformen in jeder Sprache, CAMI, wenn ein Admin-Mod da ist."
+			},
+			"nativeUi": {
+				"title": "Natives Oberflächen-Kit",
+				"text": "Themes aus einer Akzentfarbe, skalierte Schriften, Symbole, abgerundete Formen, 24 Komponenten, Diagramme, Benachrichtigungen, eine Befehlspalette."
+			},
+			"webUi": {
+				"title": "HTML-Oberflächen-Kit",
+				"text": "Preact-Apps auf dem Chromium von GMod mit geprüfter Brücke, strenger CSP, Avataren und Modellen in der Seite und einem Dev-Server mit Live-Reload."
+			},
+			"gameplay": {
+				"title": "Gameplay-Werkzeuge und Packs",
+				"text": "Zonen, Zustand pro Spieler, Halten zum Interagieren, synchrone Uhren, 3D2D; Gegenstände und Inventare, Integrationen für DarkRP und Fahrzeuge, Waffenbasen, Bildschirme."
+			}
+		}
+	},
+	"path": {
+		"title": "Hier anfangen",
+		"items": {
+			"install": {
+				"title": "Installation",
+				"text": "p_lib auf einen Server bringen."
+			},
+			"first": {
+				"title": "Ihr erstes Addon",
+				"text": "60 Zeilen: eine Einstellung, ein Befehl, eine Anfrage, ein Fenster."
+			},
+			"concepts": {
+				"title": "Grundbegriffe",
+				"text": "Manifeste, Realms, Kontexte, Module."
+			},
+			"api": {
+				"title": "API-Referenz",
+				"text": "Alle Funktionen, nach Modul."
+			}
+		}
+	}
+}

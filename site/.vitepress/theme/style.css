@@ -22,3 +22,5 @@
 
 .vp-doc table { display: table; width: 100%; }
 .vp-doc td { vertical-align: top; }
+
+html:lang(ru-RU) { --vp-font-family-base: "Segoe UI", system-ui, sans-serif; }

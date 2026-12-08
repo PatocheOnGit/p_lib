@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.2 (not released yet)
+
+Added:
+
+- Russian, Brazilian Portuguese and German for every text of p_lib and p_lib Lab (`ru`, `pt-br`, `de`), with the Russian plural forms.
+- Documentation site in Russian, Brazilian Portuguese and German: home page, menus, and the guide pages from the overview to the world tools (install, first addon, concepts, manifest, context, settings, translations, networking, storage, commands). The other pages link to the English version.
+
 ## 1.2.1 (2026-12-08)
 
 Fixed:
