@@ -140,4 +140,14 @@ A.Commands.Add("stats", {
 - Игрок, который спамит `greet.stats`, отсекается и учитывается (`p_lib netstats`).
 - Если p_lib нет или он слишком старый, аддон не загружается, а причина выводится в консоль.
 
+## 8. Автодополнение в VS Code
+
+С расширением Lua Language Server (`sumneko.lua`) добавьте определения p_lib в `.luarc.json` вашего аддона:
+
+```json
+{ "workspace.library": ["путь/к/p_lib/luals/library"] }
+```
+
+Папка `luals` лежит в [репозитории](https://github.com/PatocheOnGit/p_lib/tree/main/luals). Вы получите автодополнение, документацию и проверку типов для `PLib.*` и контекста `A.*`: `A.Confg` или `A.Config.Define(42, ...)` подчёркиваются.
+
 Дальше — [Основные понятия](./concepts) или [Lab](https://github.com/PatocheOnGit/p_lib/tree/main/p_lib_lab) как пример полного аддона.

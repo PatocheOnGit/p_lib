@@ -17,3 +17,4 @@ tools/package.lua
 # Internal notes in French and architecture decisions, kept out of the public repository
 docs/*.md
 docs/adr/
+tools/luals.py

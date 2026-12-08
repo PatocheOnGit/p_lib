@@ -6,6 +6,7 @@ Added:
 
 - `p_lib report`: one summary to copy when asking for help (p_lib and GMod versions, platform, gamemode, storage, CAMI, modules, binary modules, addons, integrations, problems), also saved to `data/p_lib/report.txt`. No address, password or hostname.
 - Settings hub: text fields now save when they lose focus, not only on Enter.
+- Definitions for the Lua Language Server (`luals/`): autocompletion, documentation and type checks in VS Code for `PLib.*`, the addon context `A.*` and the definition tables (settings, preferences, net messages, requests, commands, storage, manifest).
 
 Changed:
 

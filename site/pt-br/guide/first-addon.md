@@ -140,4 +140,14 @@ Digite `greeter stats` no console. A requisição tem limite de taxa e é verifi
 - Um jogador que floodar `greet.stats` é bloqueado e contado (`p_lib netstats`).
 - Se o p_lib faltar ou for antigo demais, o addon não carrega e o motivo aparece no console.
 
+## 8. Autocompletar no VS Code
+
+Com a extensão Lua Language Server (`sumneko.lua`), adicione as definições do p_lib ao `.luarc.json` do seu addon:
+
+```json
+{ "workspace.library": ["caminho/para/p_lib/luals/library"] }
+```
+
+A pasta `luals` está no [repositório](https://github.com/PatocheOnGit/p_lib/tree/main/luals). Você ganha autocompletar, documentação e verificação de tipos para `PLib.*` e para o contexto `A.*`: `A.Confg` ou `A.Config.Define(42, ...)` ficam sublinhados.
+
 Continue com [Conceitos principais](./concepts) ou leia o [Lab](https://github.com/PatocheOnGit/p_lib/tree/main/p_lib_lab) para ver um addon completo.

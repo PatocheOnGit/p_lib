@@ -1,0 +1,8 @@
+{
+	"name": "p_lib",
+	"words": ["PLib%.", "PLib%.Get"],
+	"files": ["p_lib_addons/.+%.lua"],
+	"settings": {
+		"Lua.runtime.version": "LuaJIT"
+	}
+}

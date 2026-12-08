@@ -84,6 +84,8 @@ Start with the [online guide](https://patocheongit.github.io/p_lib/guide/first-a
 | `luajit tests/run.lua` | offline tests: a Garry's Mod simulator runs p_lib, the lab and all their suites ; `luajit ../p_lib/tests/run.lua --addon .` runs your addon's specs |
 | `node web/build.mjs [--check] [--watch --serve 5173]` | web runtime and apps into Lua files, staleness check, dev server |
 
+Autocompletion in VS Code: with the Lua Language Server extension, add `"workspace.library": ["path/to/p_lib/luals/library"]` to your addon's `.luarc.json`.
+
 Requirements: LuaJIT 2.1 and Node.js (`npm install` in `web/` brings Preact and esbuild). To ship an addon, create its `.gma` with `gmad.exe` from your Garry's Mod install.
 
 ## Licenses
