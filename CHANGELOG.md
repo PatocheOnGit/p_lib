@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.2 (not released yet)
+## 1.2.2 (2026-12-10)
 
 Added:
 

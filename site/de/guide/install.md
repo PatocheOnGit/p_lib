@@ -13,7 +13,7 @@ p_lib tut allein nichts: Sie installieren es, weil ein Addon es braucht.
 3. Starten Sie den Server neu. Die Konsole zeigt:
 
 ```
-[p_lib] v1.2.1 loaded in 65.0 ms (1 addon)
+[p_lib] v1.2.2 loaded in 65.0 ms (1 addon)
 ```
 
 p_lib sendet sein eigenes Workshop-Objekt (Schriften und Symbole) über `resource.AddWorkshop` an die Spieler. Aus dem Workshop installiert, findet es die ID seines Objekts selbst; bei einer lokalen Kopie geben Sie die ID an: `p_lib config p_lib.workshopId "123456789"`.

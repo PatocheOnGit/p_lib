@@ -2,7 +2,7 @@
 
 ---p_lib, the shared library for Garry's Mod addons. https://patocheongit.github.io/p_lib/
 ---@class PLib
----@field VERSION string Version of p_lib, e.g. "1.2.1"
+---@field VERSION string Version of p_lib, e.g. "1.2.2"
 ---@field Ready boolean True once every addon is loaded (and, on the server, settings are loaded)
 ---@field Build string "dev" for a development copy, the build id of a release
 ---@field Console table Stands for the server console in permission checks and command contexts

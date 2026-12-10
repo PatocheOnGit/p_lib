@@ -13,7 +13,7 @@ O p_lib não faz nada sozinho: você o instala porque um addon precisa dele.
 3. Reinicie o servidor. O console mostra:
 
 ```
-[p_lib] v1.2.1 loaded in 65.0 ms (1 addon)
+[p_lib] v1.2.2 loaded in 65.0 ms (1 addon)
 ```
 
 O p_lib envia o próprio item da Oficina aos jogadores (fontes e ícones) com `resource.AddWorkshop`. Instalado pela Oficina, ele encontra sozinho o id do item; com uma cópia local, informe o id: `p_lib config p_lib.workshopId "123456789"`.

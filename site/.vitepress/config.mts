@@ -68,7 +68,7 @@ function themeFor(lang: Lang): DefaultTheme.Config {
 				{ text: "p_lib Lab", link: WORKSHOP.lab },
 				{ text: t.nav.builtWith, items: [{ text: "p_chat", link: WORKSHOP.p_chat }] },
 			] },
-			{ text: "1.2.1", items: [{ text: t.nav.changelog, link: REPO + "/blob/main/CHANGELOG.md" }] },
+			{ text: "1.2.2", items: [{ text: t.nav.changelog, link: REPO + "/blob/main/CHANGELOG.md" }] },
 		],
 		sidebar: {
 			[prefix + "/guide/"]: groups(GUIDE, lang),
@@ -175,7 +175,7 @@ export default defineConfig({
 					programmingLanguage: ["Lua", "JavaScript"],
 					runtimePlatform: "Garry's Mod",
 					license: "https://opensource.org/licenses/MIT",
-					version: "1.2.1",
+					version: "1.2.2",
 					keywords: KEYWORDS,
 					sameAs: [WORKSHOP.p_lib],
 					author: { "@type": "Person", name: "PatocheOnGit", url: "https://github.com/PatocheOnGit" },

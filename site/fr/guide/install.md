@@ -13,7 +13,7 @@ p_lib ne fait rien tout seul : vous l'installez parce qu'un addon en a besoin.
 3. Redémarrez le serveur. La console affiche :
 
 ```
-[p_lib] v1.2.1 loaded in 65.0 ms (1 addon)
+[p_lib] v1.2.2 loaded in 65.0 ms (1 addon)
 ```
 
 p_lib envoie son propre item Workshop aux joueurs (polices et icônes) avec `resource.AddWorkshop`. Installé depuis le Workshop, il trouve seul l'identifiant de son item ; avec une copie locale, donnez-le-lui : `p_lib config p_lib.workshopId "123456789"`.

@@ -1,5 +1,5 @@
 PLib = PLib or {}
-PLib.VERSION = "1.2.1"
+PLib.VERSION = "1.2.2"
 
 if SERVER then AddCSLuaFile("p_lib/sh_boot.lua") end
 
