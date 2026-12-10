@@ -1,0 +1,3270 @@
+---
+url: https://patocheongit.github.io/p_lib/api.md
+description: >-
+  p_lib API reference for Garry's Mod Lua (GLua): kernel, toolkit, services,
+  world, native UI, web UI, packs and tests.
+---
+
+# API reference
+
+Everything lives under the `PLib` global. Prefer your addon context (`PLib.Get(id)`) for settings, network, storage, commands and translations: it prefixes names for you ([The addon context](/guide/context)).
+
+| Page | Content | Loaded |
+|---|---|---|
+| [Kernel](./kernel) | `Util`, `Log`, `Version`, `Events`, `RateLimit`, `Loader`, addons | always |
+| [Toolkit](./toolkit) | `Math`, `Vec`, `Geom`, `Color`, `Format`, `Time`, `DS`, `Async`, `Serialize`, `Text`, `Random`, `Progression` | always |
+| [Services](./services) | `Schema`, `I18n`, `Config`, `Prefs`, `Perm`, `Net`, `Sync`, `Notify`, `Storage`, `Commands`, `Scheduler`, `Capabilities`, `Content` | always |
+| [World](./world) | `Trace`, `Spatial`, `Zones`, `Entities`, `State`, `Players`, `Input`, `Clock`, `Chat`, `Audio`, `Diag`, `World3D`, `Camera`, `Effects` | `uses = { "world" }` |
+| [Native UI](./ui) | `UI`, `Theme`, `Fonts`, `Icons`, `Draw`, `Shapes`, `Anim`, `Layout`, components, `Toasts`, `Hub`, `Palette`, `Derma` | `uses = { "ui" }` |
+| [Web UI](./web) | `Web` (Lua) and `@p_lib/web` (JavaScript) | `uses = { "web" }` |
+| [Packs](./packs) | `Integrations`, `Http`, `Images`, `Data`, `Files`, `Items`, `Bases`, `Screens` | per pack |
+| [Tests and benchmarks](./dev) | `Test`, `Bench` | `uses = { "dev" }` |
+
+Reference tables: [settings](/reference/settings), [commands](/reference/commands), [hooks](/reference/hooks).
+
+## Conventions
+
+* **Realm** columns: `sh` both, `sv` server, `cl` client.
+* Functions that take an `out` argument write the result into it and return it: no allocation.
+* Functions returning a **promise** return a `PLib.Async` promise (`:Then(onOk, onError)`, `:Catch`, `:Finally`, `PLib.Async.Await` inside `PLib.Async.Run`).
+* Callbacks are protected: an error in your callback is logged, it never breaks p_lib.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/charts-palette.md
+description: >-
+  Charts (line, area, bar, donut) and a fuzzy command palette for Garry's Mod
+  interfaces, in native Derma and in HTML with p_lib.
+---
+
+# Charts and command palette
+
+## Charts
+
+Both kits draw the same charts with the same scale (round steps from `PLib.Math.NiceScale`).
+
+Native:
+
+```lua
+local chart = vgui.Create("PLib.Chart", parent)
+chart:Dock(FILL)
+chart:SetKind("area")                       -- line, area, bar, donut
+chart:SetSeries({
+    { name = "FPS", values = { 60, 58, 61, 45, 59 } },
+    { name = "Target", values = { 60, 60, 60, 60, 60 }, color = "warning" },
+})
+chart:SetLabels({ "-4s", "-3s", "-2s", "-1s", "now" })
+chart:SetFormat(function(v) return v .. " fps" end)
+```
+
+Hovering shows the values under the cursor. A donut uses the first series and the labels.
+
+Web:
+
+```jsx
+import { Chart, Donut, Sparkline } from "@p_lib/web";
+
+<Chart kind="bar" series={[{ name: "Ping", values: pings, tone: "info" }]} labels={names} height={11} />
+<Donut slices={[{ label: "Apples", value: 3 }, { label: "Gems", value: 2 }]} />
+<Sparkline values={fps} tone="success" />
+```
+
+Charts are SVG, scale with the page and use the theme colors.
+
+## Command palette
+
+`p_lib palette` opens a search box over every command the player may run without arguments, plus entries registered by addons. Players bind a key to it (`bind f6 "p_lib palette"`) or set the `p_lib_palette_key` preference.
+
+```lua
+PLib.UI.Palette.Register("my_addon.shop", {
+    label = function() return A.L("shop.open") end,
+    hint = "Opens the shop",
+    icon = "money",
+    keywords = "buy sell store",
+    visible = function() return A.Perm.Has(LocalPlayer(), "use") end,
+    run = function() openShop() end,
+})
+```
+
+Search is fuzzy (letters in order, word starts weigh more, accents ignored).
+
+In a web app:
+
+```jsx
+import { CommandPalette, useHotkey } from "@p_lib/web";
+
+const [open, setOpen] = useState(false);
+useHotkey("ctrl+k", () => setOpen((v) => !v));
+
+<CommandPalette open={open} items={[{ id: "go:shop", label: "Go to the shop", icon: "money", run: () => setTab("shop") }]}
+    onRun={(item) => item.run()} onClose={() => setOpen(false)} placeholder={t("p_lib.ui.palette_placeholder")} />
+```
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/commands.md
+description: >-
+  Console and chat commands for Garry's Mod addons with p_lib: typed arguments,
+  player lookup, durations, privileges, translated help.
+---
+
+# Commands
+
+Each addon gets one console command (the manifest's `command`, the id by default) with subcommands, typed arguments, privileges and translated help.
+
+```lua
+A.Commands.Add("give", {
+    privilege = "admin",                  -- my_addon.admin
+    help = "commands.give",               -- phrase key of the addon
+    chat = { "give" },                    -- also !give / /give in chat
+    args = {
+        { "target", "player" },
+        { "amount", "int", min = 1, max = 1000 },
+        { "reason", "rest", max = 120, optional = true, default = "" },
+    },
+    run = function(ctx, args)
+        giveMoney(args.target, args.amount)
+        ctx:Reply("given", { name = args.target:Nick(), n = args.amount }, PLib.NOTIFY_SUCCESS)
+    end,
+})
+```
+
+```
+my_addon give Bob 50 for the event
+my_addon help
+```
+
+## Argument types
+
+| Type | Accepts | Options |
+|---|---|---|
+| `player` | partial name, SteamID, SteamID64, `#userid`, `^` or `@me` (yourself) ; ambiguous names are refused | |
+| `steamid` | SteamID or SteamID64 | |
+| `int`, `number` | number | `min`, `max` |
+| `string` | one word (or quoted), cleaned | `max` |
+| `rest` | the rest of the line | `max` |
+| `duration` | `30m`, `2h`, `1d`, `1h30m`, `perm` | `unit` (default unit for a bare number) |
+| `bool` | `on/off`, `true/false`, `1/0`, `yes/no`, `oui/non` | |
+| `enum` | one of `values` | `values` |
+
+Every argument may be `optional = true` with a `default`.
+
+## Context
+
+`run(ctx, args)` receives:
+
+* `ctx.actor`: the player, or `PLib.Console`;
+* `ctx:Reply(key, args, kind)`: translated answer (notification for players, console line for the server);
+* `ctx:Print(text)`: raw console line for the actor.
+
+## Realms
+
+By default commands run on the server: typed on a client, the line is forwarded and checked there. `realm = "client"` runs locally on the client (opening a window, for example); `realm = "shared"` runs where it is typed.
+
+## Chat
+
+`chat = { "word" }` adds `!word` and `/word` (prefixes in `p_lib.chatPrefixes`). `A.Commands.ChatAlias("shop")` makes `!shop <sub> ...` run the addon command. Chat commands can be turned off with `p_lib.chatCommands`.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/reference/commands.md
+description: >-
+  Every p_lib console command for Garry's Mod servers: status, boot time,
+  settings, export and import, tests, profiling, network stats.
+---
+
+# Commands
+
+Type them in the console (`p_lib <sub> ...`). Commands marked **client** run on the player's side; the others run on the server (typed by a player, the line is forwarded and checked there). `p_lib help` lists what you may use.
+
+| Command | Privilege | Runs | What it does |
+|---|---|---|---|
+| `p_lib status` | `p_lib.status` | server | Addons, versions and storage driver |
+| `p_lib report` | `p_lib.status` | server | One summary to copy when asking for help (versions, platform, storage, problems), also saved to `data/p_lib/report.txt`; no address, password or hostname |
+| `p_lib boot [count]` | `p_lib.status` | where typed | Time spent loading p_lib: phases and slowest files |
+| `p_lib version` | everyone | where typed | p_lib version |
+| `p_lib config [key] [value]` | `<namespace>.config` of the setting | server | List or change settings (JSON value) |
+| `p_lib config_reset <key>` | `<namespace>.config` of the setting | server | Reset a setting to its default value |
+| `p_lib languages` | everyone | where typed | Available languages |
+| `p_lib test [filter] [where]` | `p_lib.dev` | server | Run the in-game test suites |
+| `p_lib palette` | everyone | client | Open the command palette (bind a key to p_lib palette) |
+| `p_lib menu [page]` (chat `!plib`) | everyone | server | Open the settings hub |
+| `p_lib profile [seconds]` | `p_lib.dev` | where typed | Measure the time spent in every hook (server or client) |
+| `p_lib netstats` | `p_lib.dev` | server | Network messages sent, received and rejected |
+| `p_lib integrations` | `p_lib.status` | server | Integrations with other addons and gamemodes |
+| `p_lib hosts` | `p_lib.status` | server | Hosts the server and players may reach (HTTP, images, per addon) and the HTTP backend |
+| `p_lib config_export <namespace>` | `<namespace>.config` | server | Save the changed settings of a namespace to data/p_lib/exports/ |
+| `p_lib config_import <namespace>` | `<namespace>.config` | server | Load the settings of a namespace from data/p_lib/exports/ |
+
+## Examples
+
+```
+p_lib config                               list the settings you may edit
+p_lib config p_lib.toastSeconds 8
+p_lib config p_lib.httpHosts ["discord.com"]
+p_lib config_reset p_lib.toastSeconds
+p_lib test p_lib_lab client                run the client suites of the Lab
+p_lib boot 20                              20 slowest files
+p_lib profile 10                           hook costs over 10 seconds
+```
+
+## Addon commands
+
+Each addon has its own command (`command` in the manifest, the addon id by default): `my_addon help` lists its subcommands. The Lab uses `p_lib_lab` (`p_lib_lab run`, `gallery`, `web`, `demo_*`, `bench_*`).
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/concepts.md
+description: >-
+  How p_lib works in Garry's Mod: manifests instead of autorun, load order,
+  realms from file prefixes, prefixed addon contexts, modules, packs and release
+  builds.
+---
+
+# Core concepts
+
+## p_lib loads the addons
+
+Garry's Mod runs `lua/autorun/` files in an order you do not control, so an addon may run before the library it needs. p_lib removes the problem: an addon has **no loading autorun**, only a manifest in `lua/p_lib_addons/`. At startup p_lib:
+
+1. loads its kernel and services;
+2. reads every manifest, validates it, checks version ranges;
+3. sorts the addons by dependency (`requires`, `after`); a cycle only disables the addons involved;
+4. loads the optional modules at least one addon asked for in `uses`;
+5. loads each addon: its language files, then its `files` in order, then the `dropins` folders other addons filled.
+
+An addon that fails is isolated: the error is printed, its dependents are skipped, the others load normally. `p_lib status` shows the state of each addon and the reason of any failure; superadmins are told in game.
+
+## Realms come from the file name
+
+| Prefix | Runs on | Sent to clients |
+|---|---|---|
+| `sv_` | server | no |
+| `cl_` | client | yes |
+| `sh_` (or no prefix) | both | yes |
+
+`tests/*` or `lang/*` in `files` loads a whole folder in alphabetical order.
+
+## The context
+
+`PLib.Get(id)` returns the addon's context. Everything in it is already prefixed:
+
+| You write | It becomes |
+|---|---|
+| `A.Config.Define("price", ...)` | setting `my_addon.price` |
+| `A.Net.Register("buy", ...)` | network message `mad.buy` (prefix `mad`) |
+| `A.Prefs.Define("compact", ...)` | client convar `mad_compact` |
+| `A.Storage.Define("orders", ...)` | table `mad_orders` |
+| `A.Perm.Register("sell", ...)` | privilege `my_addon.sell` |
+| `A.L("shop.title")` | phrase `my_addon.shop.title` in the player's language |
+
+Two addons can never collide, and you never forget a prefix. See [The addon context](./context).
+
+## Modules and packs
+
+The kernel, services and toolkit are always loaded. The rest is loaded only if an addon lists it in `uses`:
+
+| Name | Content |
+|---|---|
+| `dev` | test suites and benchmarks |
+| `ui` | native interface kit |
+| `web` | HTML interface kit |
+| `world` | traces, zones, player state, input, clock, chat, audio, 3D2D, camera, effects |
+| `integrations` | gamemode and addon adapters behind capabilities |
+| `http` | outgoing requests (server) and image downloads (client) |
+| `data` | key-value storage, safe JSON files, settings export |
+| `items` | item registry and inventories |
+| `bases` | weapon and entity bases |
+| `screens` | web apps drawn on entities (loads `web`) |
+
+## The server decides
+
+Clients only send intentions. Every message from a client is decoded with a fixed schema, size-checked, rate limited and checked against a privilege before your handler runs; your handler still checks the facts (does the player have the money, is the entity close). Web pages follow the same rule: a button in a page sends a request, a Lua handler validates it, and the server decides. See [Security rules](./security).
+
+## Release builds
+
+A development copy keeps one file per module, which is easy to work with. A release build bundles the Lua of an addon into a few files: the server loads p_lib and the Lab in about 65 ms instead of 500 ms, because Garry's Mod pays a fixed cost for every file it sends and compiles. Installing a release and a development copy together is reported.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/examples/economy.md
+description: >-
+  Example: your own Garry's Mod currency as a p_lib economy capability, used by
+  every addon and by money formatting.
+---
+
+# Custom economy
+
+Your own currency, used automatically by every p_lib addon that asks for the `economy` capability (shops, `PLib.Format.Money`...), unless the gamemode provides one with a higher priority.
+
+```lua
+-- manifest: uses = { "integrations", "data" }, files = { "sh_coins.lua" }
+```
+
+```lua
+-- lua/coins/sh_coins.lua
+local A = PLib.Get("coins")
+local balances = setmetatable({}, { __mode = "k" })
+
+PLib.Capabilities.Provide("economy", "coins.wallet", {
+    priority = -100,                                 -- below DarkRP, Helix, NutScript
+    Format = function(n) return PLib.Format.Number(n, 0) .. " coins" end,
+    Get = SERVER and function(ply) return balances[ply] or 0 end or nil,
+    Add = SERVER and function(ply, n)
+        local after = (balances[ply] or 0) + n
+        if after < 0 then return false end
+        balances[ply] = after
+        A.Data.Player(ply).Set("balance", after)
+        return true
+    end or nil,
+})
+
+if SERVER then
+    A.OnPlayerReady(function(ply)
+        A.Data.Player(ply).Get("balance", 100):Then(function(n) balances[ply] = n end)
+    end)
+end
+```
+
+Any addon can now do:
+
+```lua
+local economy = PLib.Capability("economy", ply, "Add")
+economy.Add(ply, 25)
+print(PLib.Format.Money(25))   -- "25 coins"
+```
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/examples/discord.md
+description: >-
+  Example: send Garry's Mod server kills to a Discord webhook with p_lib HTTP,
+  an allowlist and batched messages.
+---
+
+# Discord logs
+
+Send kills to a Discord channel, grouped every few seconds.
+
+```lua
+-- manifest: uses = { "http" }, files = { "sv_logs.lua" }
+```
+
+Server owner setup:
+
+```
+p_lib config p_lib.httpEnabled true
+p_lib config p_lib.httpHosts ["discord.com"]
+p_lib config discordlogs.webhook "https://discord.com/api/webhooks/123/abc"
+```
+
+```lua
+-- lua/discordlogs/sv_logs.lua
+local A = PLib.Get("discordlogs")
+
+A.Config.Define("webhook", { category = "discord", type = "string", maxLength = 200, default = "" })   -- not replicated: stays on the server
+
+local queue = PLib.Scheduler.Batch("discordlogs.kills", 5, function(lines)
+    local webhook = A.Config.Get("webhook")
+    if webhook == "" then return end
+    A.Http.Discord(webhook, { content = table.concat(lines, "\n") }):Catch(function(err)
+        A.Log.Warn("Discord message failed: %s", tostring(err))
+    end)
+end)
+
+hook.Add("PlayerDeath", "discordlogs", function(victim, _, attacker)
+    if not IsValid(attacker) or not attacker:IsPlayer() or attacker == victim then return end
+    queue(string.format("%s killed %s", attacker:Nick(), victim:Nick()))
+end)
+```
+
+* The webhook is a server-only setting; `Http.Discord` refuses anything that is not a Discord webhook URL.
+* `A.Http` counts requests per addon (`p_lib.httpPerMinute`); batching keeps you far below it.
+* `Http.Discord` disables mentions and cuts the message to 2000 characters, so a player named `@everyone` pings nobody.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/examples.md
+description: >-
+  Complete Garry's Mod addon examples built with p_lib: hello world, web shop
+  with inventory, capture zone HUD, Discord logs, custom economy, interactive
+  screen.
+---
+
+# Examples
+
+Small complete addons, each showing one way to use p_lib. They follow the layout of [Your first addon](/guide/first-addon): a manifest in `lua/p_lib_addons/`, code in `lua/<id>/`, phrases in `lua/<id>/lang/`.
+
+| Example | Shows |
+|---|---|
+| [Hello world](./hello) | the smallest addon: manifest, phrase, command |
+| [Web shop with inventory](./shop) | items, economy capability, a validated request, a web app with its native fallback |
+| [Zone with a HUD](./zone-hud) | zones, player state visible to the owner, a native HUD drawn only when needed |
+| [Discord logs](./discord) | allowlisted HTTP from the server, a setting for the webhook, batched messages |
+| [Custom economy](./economy) | your own capability provider, used by every p_lib addon |
+| [Interactive screen](./screen) | an entity on the entity base with a web screen and a server counter |
+
+The [p_lib Lab](https://github.com/PatocheOnGit/p_lib/tree/main/p_lib_lab) is the big example: every module, every component, every test.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/examples/hello.md
+description: >-
+  The smallest Garry's Mod addon on p_lib: a manifest, a translated phrase and a
+  console command with a player argument.
+---
+
+# Hello world
+
+```lua
+-- lua/p_lib_addons/hello.lua
+return {
+    id = "hello",
+    version = "1.0.0",
+    requires = { p_lib = "^1.0" },
+    root = "hello/",
+    files = { "sh_hello.lua" },
+}
+```
+
+```lua
+-- lua/hello/lang/en.lua
+return { greeting = "Hello {name}!", commands = { say = "Say hello" } }
+```
+
+```lua
+-- lua/hello/sh_hello.lua
+local A = PLib.Get("hello")
+
+A.Commands.Add("say", {
+    help = "commands.say",
+    args = { { "target", "player" } },
+    run = function(ctx, args)
+        A.Notify(args.target, "greeting", { name = args.target:Nick() }, PLib.NOTIFY_SUCCESS)
+        ctx:Reply("greeting", { name = args.target:Nick() })
+    end,
+})
+```
+
+```
+hello say Bob
+hello help
+```
+
+Everything else (argument parsing, unknown players, ambiguous names, translated help, rate limit of the console command) is handled by p_lib.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/reference/hooks.md
+description: >-
+  Every hook called by p_lib in Garry's Mod: ready, player ready, settings,
+  permissions, rejected messages, notifications, player state, items.
+---
+
+# Hooks
+
+Standard `hook.Add` hooks called by p_lib. They are protected: an error in your function is logged and does not break p_lib.
+
+| Hook | Realm | Arguments | Return |
+|---|---|---|---|
+| `PLib.Ready` | sh | | p_lib and every addon are loaded |
+| `PLib.AddonLoaded` | sh | `id, context` | |
+| `PLib.PlayerReady` | sv | `ply` | the client loaded its Lua and received settings and privileges |
+| `PLib.Config.OnChanged` | sh | `key, value, before` | |
+| `PLib.Config.OnLoaded` | sv | | settings loaded from the database |
+| `PLib.Config.OnFullSnapshot` | cl | | every replicated setting received |
+| `PLib.Perm.OnChanged` | sh | `ply` (server) / none (client) | privileges changed |
+| `PLib.Net.OnRejected` | sv | `ply, messageName, reason` | a client message was dropped |
+| `PLib.Notify.Show` | cl | `kind, text, ns, key, args` | `true` to replace the display |
+| `PLib.State.OnChanged` | sh | `ply, key, value, before` | |
+| `PLib.Players.OnAFK` | sv | `ply, isAFK` | |
+| `PLib.Input.OnHold` | cl | `state, duration, ns, label` | a hold started or ended |
+| `PLib.Input.DrawHold` | cl | `fraction, hold` | `true` to draw your own progress |
+| `PLib.Clock.OnSynced` | cl | `offset, roundTrip` | |
+| `PLib.Clock.OnCountdown` | cl | `id, countdown` | |
+| `PLib.Chat.Show` | cl | `ns, key, args, parts` | `true` to replace the display |
+| `PLib.Audio.Play` | cl | `path, category` | `false` to block |
+| `PLib.Web.OnRejected` | cl | `view, reason` | a page message was dropped |
+| `PLib.Items.Changed` | sv | `inventory` | |
+| `PLib.Items.CanUse` | sv | `ply, inventory, slot, stack` | `false` to block |
+| `PLib.Items.CanDestroy` | sv | `ply, inventory, slot, stack` | `false` to block |
+| `PLib.Items.Synced` | cl | `inventory` | |
+
+Zones use their own listeners: `PLib.Zones.On("enter"/"leave", owner, fn(ply, zone))`. Settings too: `PLib.Config.OnChanged(key, owner, fn)` for one key.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/http.md
+description: >-
+  Outgoing HTTP from a Garry's Mod server with p_lib: host allowlist, rate
+  limits, Discord webhooks, JSON helpers, and safe image downloads for players.
+---
+
+# HTTP and images
+
+Add `"http"` to `uses`.
+
+## Server requests
+
+Off by default. The server owner turns them on and lists the allowed hosts:
+
+```
+p_lib config p_lib.httpEnabled true
+p_lib config p_lib.httpHosts ["discord.com", "*.example.org"]
+```
+
+```lua
+A.Http.Get("https://api.example.org/status"):Then(function(res)
+    local data = A.Http.JSON(res)               -- bounded JSON decode
+    print(res.code, res.ms, data and data.ok)
+end, function(err) A.Log.Warn("status failed: %s", err) end)
+
+A.Http.PostJSON("https://api.example.org/events", { kind = "round_end", winner = name })
+A.Http.Discord(webhookUrl, { content = "Round over", embeds = { ... } })
+```
+
+Rules applied to every request:
+
+* HTTPS only, host in `p_lib.httpHosts` (`*.example.org` matches subdomains only), no credentials in the URL;
+* headers without line breaks, body up to 1 MB, response up to `p_lib.httpMaxBytes`, timeout `p_lib.httpTimeout`;
+* `p_lib.httpPerMinute` requests per minute and per addon;
+* never use a URL typed by a player.
+
+`Http.Discord` checks the webhook URL, cuts the message to 2000 characters and disables mentions.
+
+## Backend
+
+When the binary module [gmsv_reqwest](https://github.com/WilliamVenner/gmsv_reqwest) or [gmsv_chttp](https://github.com/timschumi/gmod-chttp) is installed on the server, requests go through it (better TLS support, clearer errors); otherwise through GMod's `HTTP`. `p_lib.httpBackend` forces one (`auto`, `reqwest`, `chttp`, `gmod`) and `p_lib hosts` shows which one is used.
+
+## Images for players (client)
+
+```lua
+PLib.Images.Get("https://cdn.example.org/banner.png"):Then(function(img)
+    surface.SetMaterial(img.material)          -- native
+    view:Set("banner", img.asset)               -- or in a web page (asset:// URL)
+end)
+```
+
+Hosts must be in `p_lib.imageHosts` (empty by default). Only real PNG and JPEG files up to `p_lib.imageMaxBytes` are kept, cached in `data/p_lib/images/`.
+
+### Hosts declared by an addon
+
+An addon that needs its own image host (an emoji CDN, for example) declares it once, in a shared file:
+
+```lua
+A.Images.Hosts({ "cdn.example.org" })                                     -- creates the my_addon.imageHosts setting
+A.Images.Get("https://cdn.example.org/a.png"):Then(function(img) end)     -- client
+```
+
+The server owner sees and edits that list in the hub, turns every addon list off at once with `p_lib.addonImageHosts`, and `p_lib hosts` lists every host the server and players may reach.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/install.md
+description: >-
+  Install p_lib on a Garry's Mod server: Workshop item, commands, permissions
+  with CAMI admin mods, SQLite or MySQL storage, settings hub.
+---
+
+# Install (server owners)
+
+p_lib does nothing on its own: you install it because an addon needs it.
+
+## On a server
+
+1. Add the [**p\_lib** Workshop item](https://steamcommunity.com/sharedfiles/filedetails/?id=3851389983) to your server collection (or copy the `p_lib` folder into `garrysmod/addons/`).
+2. Add the addons built on p_lib the same way.
+3. Restart the server. The console shows:
+
+```
+[p_lib] v1.2.2 loaded in 65.0 ms (1 addon)
+```
+
+p_lib sends its own Workshop item to players (fonts and icons) through `resource.AddWorkshop`. When it is installed from the Workshop it finds its item id by itself; with a local copy, give it the id: `p_lib config p_lib.workshopId "123456789"`.
+
+::: warning Keep a single copy
+Do not install p_lib twice (Workshop item and folder, or two versions). p_lib detects it and reports it in the console, to superadmins and in `p_lib status`.
+:::
+
+::: tip Try it
+[p_lib Lab](https://steamcommunity.com/sharedfiles/filedetails/?id=3851393586) shows every component and runs every test in game. [p_chat](https://steamcommunity.com/sharedfiles/filedetails/?id=3851692689), a full chatbox, is the first addon built on p_lib.
+:::
+
+## Useful commands
+
+| Command | What it does |
+|---|---|
+| `p_lib status` | addons, versions, load state, storage driver |
+| `p_lib menu` or `!plib` in chat | settings hub: your preferences, and the server settings of every addon you may edit |
+| `p_lib palette` | command palette (bind a key to it, or set `p_lib_palette_key`) |
+| `p_lib config <key> <JSON>` | change a setting from the console |
+| `p_lib config_export <addon>` / `config_import <addon>` | save or restore the settings of an addon in `data/p_lib/exports/` |
+| `p_lib integrations` | gamemodes and addons detected (DarkRP, ULX, vehicles...) |
+| `p_lib boot` | load time by phase and slowest files |
+| `p_lib report` | summary to copy when asking for help, also saved in `data/p_lib/report.txt` |
+
+The complete list is in the [commands reference](/reference/commands).
+
+## Permissions
+
+When an admin mod with CAMI support is installed (ULX, SAM, sAdmin, xAdmin, DarkRP's FAdmin), p_lib registers its privileges there: grant them like any other. Without CAMI, p_lib uses the usergroups (`user`, `admin`, `superadmin`) and the `p_lib.permissionOverrides` setting.
+
+Every addon gets a `<addon>.config` privilege (superadmin by default) to edit its server settings.
+
+## Database
+
+p_lib stores its data in the server's SQLite database by default. To use MySQL (MySQLOO module required), create `garrysmod/data/p_lib/database.json`:
+
+```json
+{ "driver": "mysql", "host": "127.0.0.1", "port": 3306, "user": "gmod", "password": "...", "database": "gmod" }
+```
+
+Tables are created and new columns added automatically. Install the MySQLOO build that matches the server: GMod runs 64-bit by default, so that is usually `gmsv_mysqloo_win64.dll` or `gmsv_mysqloo_linux64.dll`. `p_lib status` shows the platform, and the console names the missing file.
+
+## Outside world
+
+Everything that reaches outside the game is **off by default**:
+
+* outgoing HTTP requests (`p_lib.httpEnabled`, allowed hosts in `p_lib.httpHosts`);
+* image downloads for players (`p_lib.imageHosts`);
+* audio streams (`p_lib.audioDomains`).
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/integrations.md
+description: >-
+  One API over DarkRP, Helix, NutScript, TTT, CPPI, simfphys, LVS, ULX and SAM:
+  economy, jobs, police, vehicles and owners as capabilities in p_lib.
+---
+
+# Integrations
+
+Add `"integrations"` to `uses`. Instead of writing `if DarkRP then ... elseif ix then ...`, ask for a **capability**:
+
+```lua
+local economy = PLib.Capability("economy", ply, "Add")
+if economy and economy.Get(ply) >= 100 then
+    economy.Add(ply, -100)
+    A.Notify(ply, "shop.paid", { price = economy.Format(100) })
+end
+```
+
+`PLib.Capability(name, subject, method)` returns the first provider that is present, accepts this subject (a player, an entity) and has the method.
+
+## Capabilities and adapters
+
+| Capability | Methods | Adapters |
+|---|---|---|
+| `economy` | `Get(ply) Format(amount) CanAfford(ply, n) Add(ply, n)` | DarkRP, Helix, NutScript |
+| `job` | `Name(ply) IsPolice(ply) IsMedic(ply) Set(ply, team)` | DarkRP |
+| `police` | `IsArrested IsWanted WantedReason Arrest UnArrest Wanted UnWanted` | DarkRP |
+| `owner` | `Get(ent)` | DarkRP doors, CPPI (prop protections) |
+| `vehicle` | `Name Health Fuel SetFuel Repair Passengers` | simfphys, LVS, SVMod, VCMod |
+| `admin` | `Name()` | ULX, SAM, sAdmin, xAdmin, FAdmin |
+| `spectate` | `Start(target)` (client) | ULX, FAdmin |
+| `gamemode` | `Name() IsRoleplay()` | DarkRP, Helix, NutScript, TTT, any other gamemode |
+
+`p_lib integrations` lists what was detected. Server owners can turn an adapter off with `p_lib.integrationsDisabled`.
+
+## Your own provider
+
+```lua
+PLib.Capabilities.Provide("economy", "my_addon.bank", {
+    priority = 50,                                    -- higher wins
+    detect = function() return MyBank ~= nil end,
+    Handles = function(ply) return ply == nil or MyBank.HasAccount(ply) end,
+    Get = function(ply) return MyBank.Balance(ply) end,
+    Format = function(n) return MyBank.Format(n) end,
+    Add = function(ply, n) return MyBank.Change(ply, n) end,
+})
+```
+
+Or a full adapter with several capabilities: `PLib.Integrations.Add(id, { priority, detect, provides = { economy = {...}, job = {...} } })`. `PLib.Format.Money(n)` formats through the active economy.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/examples/screen.md
+description: >-
+  Example: a Garry's Mod terminal entity with an interactive web screen and a
+  server-side counter, built on p_lib bases and screens.
+---
+
+# Interactive screen
+
+A terminal entity with a web screen: players press a button with E, the server keeps the count.
+
+```lua
+-- manifest: uses = { "bases", "screens", "data" }, files = { "sh_terminal.lua", "web/*", "cl_terminal.lua" }
+```
+
+```lua
+-- lua/terminal/sh_terminal.lua
+local A = PLib.Get("terminal")
+
+A.Net.RegisterRequest("press", { rate = { 5, 3 }, reply = { { "count", "u32" } } })
+
+PLib.Bases.Entity("terminal_screen", {
+    PLibName = "terminal.entity",
+    Category = "Terminal",
+    Spawnable = true,
+    PLibModel = "models/props_lab/monitor01a.mdl",
+    PLibScreen = function(self)
+        return {
+            app = "terminal.screen",
+            w = 512, h = 320, scale = 0.1,
+            pos = Vector(4, -25.6, 76), ang = Angle(0, 90, 90),
+            namespaces = { "terminal" },
+            handlers = { press = { fn = function() return A.Net.RequestAsync("press") end } },
+        }
+    end,
+})
+
+if SERVER then
+    local count = 0
+    A.Data.Get("count", 0):Then(function(n) count = n end)
+    A.Net.Answer("press", function()
+        count = count + 1
+        A.Data.Set("count", count)
+        return true, { count = count }
+    end)
+end
+```
+
+```lua
+-- lua/terminal/cl_terminal.lua
+PLib.Web.RegisterApp("terminal.screen", { namespaces = { "terminal" } })
+```
+
+```jsx
+// terminal/web/screen/index.jsx
+import { useState } from "preact/hooks";
+import { mount, useT, request, Button, Stack, Text } from "@p_lib/web";
+
+const T = useT("terminal");
+
+function Screen() {
+    const [count, setCount] = useState(null);
+    return (
+        <Stack gap={3} pad={5} align="center" justify="center" style={{ height: "100%" }}>
+            <Button size="lg" icon="star" onClick={() => request("press").then((r) => setCount(r.count))}>{T("press")}</Button>
+            {count !== null && <Text size="xl">{T("pressed", { n: count })}</Text>}
+        </Stack>
+    );
+}
+
+mount(Screen);
+```
+
+The page is 512 × 320 pixels drawn at 0.1 unit per pixel (51 × 32 units), floating above the monitor and facing its front. Aim at the button and press E.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/items.md
+description: >-
+  Items and inventories for Garry's Mod addons: stacks, weight, per-item data,
+  saved inventories synced to their owner only, server-validated actions.
+---
+
+# Items and inventories
+
+Add `"items"` to `uses`.
+
+## Registering items
+
+Register items in a **shared** file so clients know their names and icons.
+
+```lua
+A.Items.Register("apple", {
+    name = "my_addon.items.apple",       -- phrase key, may be a plural table
+    icon = "heart",
+    model = "models/props_junk/watermelon01.mdl",
+    stack = 10,                          -- max per slot
+    weight = 0.5,
+    Use = function(ply, stack, inv, slot) -- runs on the server ; return false to keep the item
+        if ply:Health() >= ply:GetMaxHealth() then return false end
+        ply:SetHealth(math.min(ply:GetMaxHealth(), ply:Health() + 10))
+    end,
+})
+
+A.Items.Register("gem", {
+    name = "my_addon.items.gem",
+    icon = "star",
+    stack = 5,
+    data = { type = "struct", fields = { quality = { type = "int", min = 1, max = 5 } } },   -- per-stack data
+})
+
+A.Items.Register("key", { name = "my_addon.items.key", icon = "lock", noDestroy = true })
+```
+
+Item ids are prefixed: `A.Items.Id("apple")` is `my_addon.apple`.
+
+## Inventories
+
+The inventory logic is pure and works on both realms:
+
+```lua
+local inv = PLib.Items.Inventory({ slots = 24, maxWeight = 50 })
+inv:Add(A.Items.Id("apple"), 12)                    -- fills existing stacks, then empty slots ; returns added, "full"
+inv:Add(A.Items.Id("gem"), 1, { quality = 4 })      -- stacks only with the same data
+inv:Room(A.Items.Id("apple"))                       -- how many more fit (slots and weight)
+inv:Remove(A.Items.Id("apple"), 2)
+inv:Move(1, 5, 3)                                   -- move, merge, split or swap
+inv:Count(id), inv:Weight(), inv:FreeSlots(), inv:List()
+```
+
+## Player inventories (server)
+
+```lua
+PLib.Items.EnablePlayerInventories()        -- load on join, save, sync to the owner
+
+local inv = PLib.Items.Of(ply)              -- loaded inventory, or nil while loading
+PLib.Items.ForPlayer(ply):Then(function(inv) inv:Add(A.Items.Id("apple"), 3) end)
+
+A.Items.Open("chest_12"):Then(function(chest) end)   -- any other inventory, saved under my_addon:chest_12
+```
+
+Changes are saved two seconds after the last change and when the server shuts down; inventories are stored in `p_lib_inventories`. Hooks: `PLib.Items.Changed(inv)`, `PLib.Items.CanUse(ply, inv, slot, stack)` and `PLib.Items.CanDestroy(...)` (return `false` to block).
+
+## Client
+
+```lua
+local inv = PLib.Items.Mine()               -- your inventory, kept in sync
+local rows = PLib.Items.Describe(inv)       -- slot, id, count, translated name, icon, usable...
+PLib.Items.Action("use", slot)              -- "use", "destroy", "move" (slot, to, count) ; returns a promise
+hook.Add("PLib.Items.Synced", "my_addon", function(inv) refreshMyUI() end)
+```
+
+A player can only act on their own inventory; the server checks the slots, the item definition and the hooks. Saved stacks that no longer match their definition (unknown item, too many, bad data) are dropped on load and logged.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/api/kernel.md
+description: >-
+  p_lib kernel API for GLua: UTF-8 utilities, logs, semantic versions, event
+  emitters, rate limits, addon loader and timings.
+---
+
+# Kernel
+
+## PLib.Util
+
+| Function | Returns |
+|---|---|
+| `IsUtf8(s)` | `true` if `s` is valid UTF-8 |
+| `Utf8Length(s)` | number of characters, `nil` if invalid |
+| `Utf8Truncate(s, maxChars)` | `s` cut to `maxChars` characters without breaking a character |
+| `Trim(s)` | `s` without leading and trailing spaces |
+| `Sanitize(s, maxChars)` | cleaned text (control, bidi, zero-width, BOM removed), `nil` if invalid UTF-8 |
+| `Format(template, args)` | `"{name}"` placeholders replaced |
+| `IsList(t)` | `t` is a sequence `1..n` |
+| `Copy(value)` | deep copy |
+| `Equal(a, b)` | deep equality |
+| `SortedKeys(t)`, `Count(t)` | |
+| `GlobToPattern(glob)`, `MatchAny(value, globs)`, `EscapePattern(s)` | glob helpers |
+| `Identity(subject)` | `steamid, name` of a player or the console |
+| `Date(timestamp)` | `YYYY-MM-DD HH:MM:SS` |
+| `IsSteamID64(text)`, `ToSteamID64(text)` | |
+| `Platform()`, `BinaryModule(name)` | `win32 win64 linux linux64 osx64` ; file name `require(name)` looks for in `lua/bin` |
+| `SplitArgs(text)` | words, quotes respected |
+| `Protect(label, fn, ...)` | runs `fn` with `xpcall`, logs errors ; returns `ok, ...` |
+| `RunHook(event, ...)` | `hook.Run` protected |
+
+## Logs
+
+```lua
+local Log = PLib.Logger("My addon")   -- A.Log in a context
+Log.Info("loaded %d items", n)
+Log.Debug("details")                  -- shown with p_lib_debug 1 (server) / p_lib_debug_cl 1 (client)
+```
+
+`PLib.Log` is p_lib's own logger; `PLib.DebugEnabled()` tells if debug logs are on.
+
+## PLib.Version
+
+| Function | |
+|---|---|
+| `Parse(text)` | `{ major, minor, patch }` or `nil` |
+| `Compare(a, b)` | `-1`, `0`, `1` |
+| `Satisfies(version, range)` | ranges `^1.2`, `~1.2.0`, `>=1.2`, `1.2.3`, `*` |
+
+## PLib.Events
+
+```lua
+local events = PLib.Events.New()
+events:On("change", owner, fn)    -- owner: a string id, or a panel/entity (removed automatically when invalid)
+events:Emit("change", a, b)       -- string owner: fn(a, b) ; object owner: fn(owner, a, b)
+events:Off("change", owner)
+events:Has("change")
+```
+
+`PLib.On/Off/Emit` use a global emitter.
+
+## PLib.RateLimit
+
+```lua
+local limit = PLib.RateLimit.New(5, 1)   -- 5 tokens, refilled at 1 per second
+local ok, wait = limit:Take(ply, cost)   -- wait: seconds until enough tokens
+limit:Reset(ply)
+```
+
+## Addons and loader
+
+| API | |
+|---|---|
+| `PLib.Get(id)` | context of a loaded addon |
+| `PLib.Addons.Status()` | `{ id, version, state, ms, reason }` per addon |
+| `PLib.Addons.Extend(fn(A, manifest))` | add fields to every context created after this call |
+| `PLib.Addons.Problem(id, text)` | report a problem (console, superadmins, `p_lib status`) |
+| `PLib.Addons.problems` | list of `{ id, text }` |
+| `PLib.LoadedModules` | set of loaded modules and packs |
+| `PLib.Loader.timings` | `{ total, phases = { { name, ms } }, files = { { path, ms } } }` |
+| `PLib.Build` | `"dev"`, or the build id of a release |
+| `PLib.Ready` | `true` once loading finished ; hook `PLib.Ready` |
+| `PLib.VERSION` | `"1.2.2"` |
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/manifest.md
+description: >-
+  Reference of the p_lib addon manifest for Garry's Mod: id, version,
+  dependencies and semver ranges, modules, Workshop content, files and drop-in
+  folders.
+---
+
+# Manifest
+
+One file per addon, `lua/p_lib_addons/<id>.lua`, returning a table.
+
+```lua
+return {
+    id = "my_addon",
+    name = "My addon",
+    version = "1.2.0",
+    prefix = "mad",
+    command = "my_addon",
+    requires = { p_lib = "^1.0", other_addon = "^2.0" },
+    after = { "vigil?" },
+    uses = { "ui", "web", "items" },
+    content = { "self" },
+    root = "my_addon/",
+    files = { "sh_settings.lua", "sv_logic.lua", "cl_ui.lua", "web/*", "tests/*" },
+    dropins = { "my_addon_ext/" },
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | `[a-zA-Z][a-zA-Z0-9_]*`, 32 characters max, unique; `p_lib` is reserved |
+| `version` | yes | `x.y.z` |
+| `root` | yes | folder under `lua/`, ending with `/` |
+| `name` | | display name (logs, hub) ; defaults to the id |
+| `prefix` | | short prefix for network messages, convars and tables ; defaults to the id, 16 characters max |
+| `command` | | console command of the addon ; defaults to the id |
+| `requires` | | `{ p_lib = range, other_id = range }` ; the addon is skipped if a dependency is missing, failed or too old |
+| `after` | | soft ordering: load after these addons if present (`?` marks them optional) |
+| `uses` | | optional p_lib modules and packs (see [Core concepts](./concepts#modules-and-packs)) |
+| `content` | | Workshop items to send to players: ids, or `"self"` for the addon's own item (found automatically) |
+| `files` | | files to load in order, relative to `root` ; `folder/*` loads a folder alphabetically |
+| `dropins` | | folders under `lua/` that other addons may fill, loaded after `files` |
+
+## Version ranges
+
+| Range | Accepts |
+|---|---|
+| `^1.2` | 1.2.0 and above, below 2.0.0 (in 0.x: same minor) |
+| `~1.2.0` | 1.2.x |
+| `>=1.2` | 1.2.0 and above |
+| `1.2.3` | exactly 1.2.3 |
+| `*` | anything |
+
+## Language files
+
+`lua/<root>lang/<code>.lua` files are loaded before `files` into the addon's namespace. See [Translations](./i18n).
+
+## A clear message when p_lib is missing
+
+Copy the Lab's 10-line autorun into `lua/autorun/<id>_check.lua`: it prints a message (and tells superadmins) when p_lib is not installed or refused to load the addon.
+
+```lua
+hook.Add("InitPostEntity", "my_addon.check", function()
+    if PLib and PLib.Get and PLib.Get("my_addon") then return end
+    local text = PLib and "My addon did not load: type p_lib status in the server console" or "My addon needs the p_lib addon"
+    MsgC(Color(255, 90, 90), "[My addon] ", Color(255, 255, 255), text, "\n")
+end)
+```
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/api/ui.md
+description: >-
+  p_lib native UI API for Garry's Mod Derma: scale, themes, fonts, icons,
+  drawing, shapes, animations, layout, components, toasts, settings hub, command
+  palette.
+---
+
+# Native UI
+
+Loaded with `uses = { "ui" }`, client side.
+
+## PLib.UI
+
+| Function | |
+|---|---|
+| `S(px)` | size scaled from 1080p |
+| `ComputeScale(height, pref)`, `Breakpoint()` (`compact`, `normal`, `wide`) | |
+| `ScaledTall(panel, px)`, `ScaledWide(panel, px)` | sizes that follow scale changes |
+| `MotionEnabled()`, `BlurEnabled()`, `Approach(current, target, speed)` | |
+| `On/Off/Emit(event, ...)` | `ScaleChanged`, `ThemeChanged`, `ScreenChanged` |
+| `LerpColor(t, from, to, out)`, `WithAlpha(color, alpha, out)` | |
+| `Frame(title, spec)`, `TopFrame()` | |
+| `Label(parent, text, size, weight)` | |
+| `Menu(items, x, y)` | items `{ label, icon, onClick, submenu, separator, disabled, danger, checked }` |
+| `Modal(title, build(body, frame), spec)`, `Confirm(title, message, label, onConfirm, danger)`, `Prompt(title, message, default, onSubmit, opts)` | |
+| `SetTooltip(panel, text)`, `HideTooltip()` | |
+
+## UI.Theme
+
+`Get()`, `Color(token)`, `List()`, `Register(id, { base, accent, mode = "dark"/"light", colors, fonts, fontSizes, radius })`, `Rebuild()`, `Refresh()`, `Validate(theme)`, `COLORS` (the 24 tokens).
+
+```lua
+PLib.UI.Theme.Register("my_addon_red", { base = "dark", accent = Color(220, 60, 60) })
+```
+
+## UI.Fonts, UI.Icons
+
+`Fonts.Get(size, weight)` (sizes `xs sm md lg xl xxl` or pixels ; weights `regular medium semibold bold`), `Fonts.Rebuild()`.
+`Icons.Get(name, px)` → material, `Icons.Has(name)`, `Icons.List()`, `Icons.Register(name, "materials/my_addon/icons/{size}/x.png", glyph, fallback)`. Built-in icons: `armor arrow_left arrow_right bell block briefcase camera car chat check chevron_* clock close copy document edit eject error external eye freeze fuel heart info lock medkit megaphone menu minimize minus money more mute palette plus question refresh refund search settings shield skull star stats success teleport ticket trash unlock user users warning weapon wrench zone`.
+
+## UI.Draw
+
+`Box(x, y, w, h, color, radius)`, `BoxEx(x, y, w, h, color, radius, tl, tr, bl, br)`, `Outline(x, y, w, h, color, thickness, radius)`, `Circle(cx, cy, radius, color)`, `Shadow(x, y, w, h, radius, spread, intensity, color)`, `Blur(panel, amount, radius)`, `Text(text, font, x, y, color, alignX, alignY)`, `TextSize(text, font)`, `Icon(name, x, y, size, color)`, `IconRotated(name, cx, cy, size, angle, color)`, `Ellipsis(text, font, maxWidth)`, `Wrap(text, font, maxWidth)`, `UsesShaders()`.
+
+## UI.Shapes
+
+Allocation-free polygons: `RectPath(x, y, w, h, corner, r)`, `Fill(x, y, w, h, color, corner, r)`, `Stroke(x, y, w, h, color, t, corner, r)` (corners `round cut notch slant pixel`), `FillSegment(cx, cy, r0, r1, a0, a1, color)`, `StrokeSegment`, `Arc(cx, cy, r, a0, a1, t, color)`, `Ring(cx, cy, r, t, color)`, `Circle(cx, cy, r, color)`, `Polygon(points, color)`, `Line(x1, y1, x2, y2, t, color)`, `Quad(...)`.
+
+## UI.Anim, UI.Layout
+
+`Anim.To(target, field, to, duration, easing, onDone)`, `Anim.Stop(target, field)`, `Anim.IsRunning(target, field)`.
+`Layout.GridColumns(width, minCell, gap)`, `GridCell(width, columns, gap)`, `VisibleRange(scroll, viewHeight, rowHeight, count)`, `ClampScroll`, `FrameSize(screenW, screenH, spec, scale)`, `Fit`, `ScrollbarGrip`, `Distribute(total, items, gap)`, `ColumnWidths(columns, total)`.
+
+## Components
+
+| `vgui.Create(...)` | Main methods |
+|---|---|
+| `PLib.Frame` | `SetTitle SetIcon SetSizeSpec SetRememberKey SetPadding AddHeaderAction(icon, tooltip, fn, variant) GetBody Open Close` |
+| `PLib.Button`, `PLib.IconButton` | `SetLabel SetIcon SetVariant SetLoading SizeToContentsX`, `DoClick` |
+| `PLib.Label` | `SetText SetFont(size, weight) SetFontSize SetColorToken SetWrap SetAlign` |
+| `PLib.TextEntry` | `SetPlaceholder SetLeadingIcon(name) SetMaxLength SetCounter SetValidator IsValidValue Length`, `OnValueChanged` |
+| `PLib.Toggle`, `PLib.Checkbox` | `SetValue(value, silent) GetValue SetLabel`, `OnChange` |
+| `PLib.Slider` | `SetRange(min, max, step) SetValue GetValue SetFormat(fn)`, `OnChange` |
+| `PLib.Dropdown` | `SetOptions SetValue GetValue`, `OnSelect` |
+| `PLib.Tabs` | `AddTab(id, label, icon, builder) SetActive GetActive` |
+| `PLib.Sidebar` | `SetItems SetActive GetActive` |
+| `PLib.ScrollPanel` | `GetCanvas`, smooth scrolling |
+| `PLib.VirtualList` | `SetItems SetRowHeight SetRenderer(fn) SetEmptyText SetSelected GetSelected ScrollTo`, `OnRowClick(item, index)` |
+| `PLib.Table` | `SetColumns SetRows SetSort(key, direction) SetEmptyText VisibleColumns(width)`, `OnRowClick(row, index)` ; column fields `key label ratio sortable format colorToken minWidth paint(row, x, y, w, h, hovered, selected)` |
+| `PLib.Pager` | `SetPage(page, pages)`, `OnPage` |
+| `PLib.Grid` | `SetMinCellWidth SetCellHeight SetGap SetAutoHeight` |
+| `PLib.Stack` | `SetDirection SetGap AddItem(panel, size, grow)` |
+| `PLib.Card` | `SetTitle SetPadding` |
+| `PLib.Progress` | `SetFraction SetKind SetLabel` |
+| `PLib.Spinner`, `PLib.Badge` (`SetText SetKind`), `PLib.Avatar` (`SetPlayer SetSteamID`) | |
+| `PLib.Chart` | `SetKind SetSeries SetLabels SetFormat SetRange` |
+
+## UI.Toasts, UI.Hub, UI.Palette, UI.Derma
+
+| API | |
+|---|---|
+| `Toasts.Push(text, kind, { seconds, sound })`, `Toasts.Clear()`, `Toasts.Enabled()` | |
+| `Hub.Open(page)`, `Hub.Pages()`, `Hub.Specs(page)`, `Hub.Editor(parent, def, value, commit, valueLabel)`, `Hub.CategoryLabel(ns, category)` | settings hub |
+| `Palette.Register(id, { label, hint, icon, keywords, visible, run })`, `Palette.Entries()`, `Palette.Search(query, entries, limit)`, `Palette.Open()` | command palette |
+| `p_lib.restyleDerma` + preference `p_lib_ui_derma` | restyled `Derma_Message`, `Derma_Query`, `Derma_StringRequest` |
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/native-ui.md
+description: >-
+  Native Derma UI kit for Garry's Mod: generated themes, screen scaling, fonts,
+  icons, rounded shapes with RNDX, 24 components, toasts and a settings hub.
+---
+
+# Native UI
+
+Add `"ui"` to `uses`. Everything here is client side.
+
+## Scale, theme, fonts
+
+* `PLib.UI.S(px)` scales a size designed for 1080p to the player's screen (0.75 to 2, times their `p_lib_ui_scale` preference). Write every size through `S()`.
+* `PLib.UI.Theme.Color("primary")` gives a color of the active theme. 24 tokens: `bg surface surfaceHover surfaceActive header primary success warning danger info text textMuted textOnAccent border focus overlay shadow`... Themes `dark`, `light` and `contrast` are generated from one accent color (`p_lib.uiAccent`); players can pick theirs if `p_lib.uiThemeChoice` is on.
+* `PLib.UI.Fonts.Get("md", "semibold")` returns a font name built for the current scale (sizes `xs sm md lg xl xxl` or a number of pixels, weights `regular medium semibold bold`). Fonts are rebuilt when the scale, theme or language changes.
+
+```lua
+local UI = PLib.UI
+local S, Draw, Theme, Fonts = UI.S, UI.Draw, UI.Theme, UI.Fonts
+
+function PANEL:Paint(w, h)
+    Draw.Box(0, 0, w, h, Theme.Color("surface"), S(6))
+    Draw.Icon("star", S(10), S(10), S(20))
+    Draw.Text("Hello", Fonts.Get("lg", "semibold"), S(40), h / 2, Theme.Color("text"), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+end
+```
+
+`Draw` uses RNDX shaders for smooth rounded boxes, shadows and blur when available, and falls back to polygons.
+
+## Components
+
+Create them with `vgui.Create("PLib.<Name>")`:
+
+| Component | Notes |
+|---|---|
+| `Frame` | `UI.Frame(title, { w, h, minW, minH, maxW, maxH })`, `:GetBody()`, `:Open()`, `:Close()`, `:SetIcon`, `:SetRememberKey` (keeps size and position), header actions |
+| `Button`, `IconButton` | `:SetLabel`, `:SetIcon`, `:SetVariant("primary"/"success"/"warning"/"danger"/"subtle"/"ghost")`, `:SetLoading` |
+| `Label` | `UI.Label(parent, text, size, weight)`, `:SetWrap` |
+| `TextEntry` | `:SetPlaceholder`, `:SetMaxLength` (UTF-8 aware), `:SetCounter`, `:SetValidator(fn)`, `OnValueChanged` |
+| `Toggle`, `Checkbox`, `Slider` | `:SetValue`, `:GetValue`, `OnChange` ; slider `:SetRange(min, max, step)` |
+| `Dropdown` | `:SetOptions({ { value = ..., label = ..., icon = ... } })`, `:SetValue`, `OnSelect(value)` |
+| `Tabs` | `:AddTab(id, label, icon, builder)`, `:SetActive(id)`, `:GetActive()` |
+| `Sidebar` | `:SetItems(items)`, `:SetActive(id)` |
+| `ScrollPanel` | smooth scrolling, themed bar |
+| `VirtualList`, `Table` | thousands of rows, only visible rows painted ; table columns, sorting, `Pager` |
+| `Grid`, `Stack`, `Card` | layout: responsive grid (`SetMinCellWidth`), stacks, titled cards |
+| `Progress`, `Spinner`, `Badge`, `Avatar` | feedback |
+| `Chart` | line, area, bar and donut charts ([Charts](./charts-palette)) |
+
+Dialogs and menus: `UI.Confirm(title, message, label, onConfirm, danger)`, `UI.Prompt(title, message, default, onSubmit, opts)`, `UI.Menu(items, x, y)`, `UI.SetTooltip(panel, text)`.
+
+```lua
+local frame = UI.Frame("Shop", { w = 0.5, h = 0.6, minW = 520, minH = 360 })
+frame:SetIcon("money")
+local tabs = vgui.Create("PLib.Tabs", frame:GetBody())
+tabs:Dock(FILL)
+tabs:AddTab("buy", "Buy", "plus", function(page) buildBuyPage(page) end)
+tabs:AddTab("sell", "Sell", "minus", function(page) buildSellPage(page) end)
+frame:Open()
+```
+
+## Toasts and notifications
+
+When `p_lib.toasts` is on, `A.Notify` and `PLib.Notify` show themed toasts instead of the GMod notices. `PLib.UI.Toasts.Push(text, kind, { seconds, sound })` shows one directly. Replace the display entirely with the `PLib.Notify.Show` hook.
+
+## Settings hub
+
+`p_lib menu` (or `!plib`) opens a hub generated from your settings and preferences: the right editor for each type, search, reset to default, translated labels. You do not write any settings UI.
+
+## Animations
+
+`UI.Anim.To(panel, "fraction", 1, 0.2, "outCubic")` animates a field with one shared `Think` hook that stops when nothing moves. `UI.MotionEnabled()` respects the player's "reduce animations" preference.
+
+## Gallery
+
+`p_lib_lab gallery` shows every component, state, icon, shape, chart and theme. It is the quickest way to see what exists.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/networking.md
+description: >-
+  Secure Garry's Mod networking with p_lib: typed and bounded net messages, rate
+  limits, privileges, client requests with promises, large compressed streams.
+---
+
+# Networking
+
+All network traffic goes through declared messages. A message has a direction, a fixed list of typed fields with limits, an optional rate limit and an optional privilege. Anything that does not match is dropped **before** your handler and counted against the sender.
+
+## Messages
+
+```lua
+-- shared file
+A.Net.Register("buy", {
+    dir = "toServer",
+    privilege = "use",
+    rate = { 3, 1 },                                   -- 3 at once, then 1 per second
+    fields = {
+        { "item", "str", 32 },                         -- string, 32 characters max
+        { "qty", "u8", { min = 1, max = 10 } },
+    },
+})
+
+A.Net.Register("receipt", {
+    dir = "toClient",
+    fields = { { "total", "u32" }, { "items", "list", { of = "u16", max = 32 } } },
+})
+```
+
+```lua
+-- server
+A.Net.Receive("buy", function(ply, data)
+    -- data.item and data.qty are already validated
+    A.Net.Send("receipt", { total = 120, items = { 1, 4 } }, ply)
+end)
+
+-- client
+A.Net.Receive("receipt", function(data) ... end)
+A.Net.SendToServer("buy", { item = "apple", qty = 2 })
+```
+
+### Codecs
+
+| Codec | Value | Options |
+|---|---|---|
+| `u8 u16 u32` | unsigned integer | `min`, `max` |
+| `i8 i16 i32` | signed integer | `min`, `max` |
+| `bool` | boolean | |
+| `float`, `double` | number | |
+| `vec`, `ang` | Vector, Angle | |
+| `ent` | entity | |
+| `player` | player, sent as its entity index on as few bits as the slot count needs ; anything else is refused | `optional` (accepts nobody: `NULL`) |
+| `color` | Color | |
+| `str` | UTF-8 string, cleaned | max length (required), `pattern`, `raw` |
+| `steamid` | SteamID64 | |
+| `data` | binary string | max bytes |
+| `list` | list | `of` (codec), `max` (required) |
+| `json` | any table | **server to client only** |
+
+Clients can never send `json`: everything they send has a fixed shape and size. `net.ReadTable` and `net.ReadType` are never used.
+
+## Requests
+
+A client asks, the server answers, the client gets a callback or a promise.
+
+```lua
+A.Net.RegisterRequest("balance", { privilege = "use", rate = { 5, 2 }, reply = { { "money", "i32" } } })
+
+-- server
+A.Net.Answer("balance", function(ply, data)
+    if not ready(ply) then return false, "my_addon.errors.not_ready" end    -- refusal with a phrase key
+    return true, { money = getMoney(ply) }
+end)
+
+-- client
+A.Net.RequestAsync("balance"):Then(function(reply) print(reply.money) end, function(err) print(A.L(err)) end)
+A.Net.Request("balance", {}, function(ok, result) end, 5)                   -- callback form, 5 s timeout
+```
+
+A player without the privilege gets the error `denied` right away, a player asking too often gets `rate`; `timeout` means the server did not answer in time.
+
+## Streams
+
+Payloads bigger than a net message (64 KB) are split, compressed and reassembled, with a per-player quota.
+
+```lua
+A.Net.RegisterStream("logs", { dir = "toClient", maxBytes = 1024 * 1024 })
+A.Net.Stream("logs", util.TableToJSON(rows), ply, function() print("sent") end)
+A.Net.ReceiveStream("logs", function(payload) ... end)
+
+A.Net.RegisterStream("upload", { dir = "toServer", maxBytes = 256 * 1024, privilege = "use", json = true })
+```
+
+## Watching the traffic
+
+`p_lib netstats` lists messages sent, received and rejected; `PLib.Net.AbuseCount(ply)` gives the number of rejected messages of a player and the hook `PLib.Net.OnRejected` lets you react.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/api/packs.md
+description: >-
+  p_lib packs API: integrations and capabilities, HTTP and images, key-value
+  data and JSON files, items and inventories, weapon and entity bases, screens.
+---
+
+# Packs
+
+## integrations
+
+| API | |
+|---|---|
+| `PLib.Capability(name, subject, method)` | first present provider accepting the subject and having the method |
+| `PLib.Integrations.Add(id, { priority, detect, provides = { capability = methods } })` | adapter |
+| `Integrations.Enabled(id)`, `IsActive(id)`, `Status()`, `Call(target, method, ...)` | |
+
+Capabilities: see [Integrations](/guide/integrations#capabilities-and-adapters).
+
+## http
+
+| API | Realm | |
+|---|---|---|
+| `Http.Request({ url, method, headers, body, contentType, owner })` → promise | sv | resolves `{ code, body, headers, ms, host }` |
+| `Http.Get(url, opts)`, `Http.PostJSON(url, data, opts)`, `Http.Discord(webhook, message, opts)` | sv | |
+| `Http.JSON(response)` | sv | bounded decode |
+| `A.Http.Request/Get/PostJSON/Discord/JSON` | sv | same, limited per addon |
+| `Http.ParseURL(url)`, `HostMatches(host, pattern)`, `Allowed(url, list)`, `ImageKind(data)` | sh | |
+| `Http.Backend()` → `fn, name` | sv | `reqwest`, `chttp` or `gmod` (setting `p_lib.httpBackend`) |
+| `PLib.Images.Get(url, { hosts })` → promise `{ material, path, asset }`, `Images.Clear()` | cl | `hosts`: extra allowed hosts |
+| `A.Images.Hosts(list)`, `A.Images.AllowedHosts()` | sh | the addon's own image hosts (`<id>.imageHosts`, off with `p_lib.addonImageHosts`) |
+| `A.Images.Get(url)` | cl | download from p_lib's or the addon's hosts |
+
+## data
+
+| API | Realm | |
+|---|---|---|
+| `A.Data.Get(key, default)`, `Set(key, value)`, `Delete(key)`, `Update(key, fn, default)`, `Increment(key, n)`, `All()` | sv | promises |
+| `A.Data.Player(ply or steamid64)` | sv | same methods, per player |
+| `A.Data.File(name)` | sv | `p_lib/addons/<id>/<name>.json` |
+| `PLib.Data.Get(ns, target, key, default)`... `ExportConfig(ns)`, `ImportConfig(ns, actor)`, `Forget(owner)` | sv | |
+| `PLib.Files.WriteJSON(path, table, pretty)` → `ok, err` | sh | atomic with backup |
+| `PLib.Files.ReadJSON(path, default)` → `value, source` | sh | `main`, `backup`, `missing` |
+| `PLib.Files.Delete(path)`, `Valid(path)` | sh | |
+
+## items
+
+| API | Realm | |
+|---|---|---|
+| `A.Items.Register(name, def)`, `A.Items.Id(name)`, `A.Items.Get(name)` | sh | def: `name icon model stack weight data Use usable noDestroy` |
+| `Items.Get(id)`, `Items.Name(id, args)` | sh | |
+| `Items.Inventory({ key, slots, maxWeight })` | sh | `Add(id, count, data)` → `added, "full"` ; `Remove(id, count)` ; `RemoveAt(slot, count)` ; `Move(from, to, count)` ; `Room(id, data)` ; `Count Has Weight FreeSlots List Serialize Load` |
+| `Items.Open(key, opts)` → promise, `Items.Close(key, save)`, `Items.Save(inv, cb)` | sv | |
+| `Items.ForPlayer(ply)` → promise, `Items.Of(ply)`, `Items.PlayerKey(ply)`, `EnablePlayerInventories()` | sv | |
+| `Items.Watch(inv, ply)`, `Unwatch`, `Sync(inv)` | sv | |
+| `A.Items.Open(name, opts)` | sv | inventory saved under `<id>:<name>` |
+| `Items.Mine()`, `Items.Action(action, slot, to, count)` → promise, `Items.Describe(inv)` | cl | |
+
+Hooks: `PLib.Items.Changed(inv)` (sv), `PLib.Items.CanUse(ply, inv, slot, stack)`, `PLib.Items.CanDestroy(ply, inv, slot, stack)` (sv, return `false` to block), `PLib.Items.Synced(inv)` (cl).
+
+## bases
+
+`PLib.Bases.Weapon(class, def)`, `PLib.Bases.Entity(class, def)`, `PLib.Bases.Relocalize()`.
+
+| Weapon field / method | |
+|---|---|
+| `PLibName` | phrase key of the PrintName |
+| `PLibVars = { { "Int", "Mode" } }` | NetworkVars |
+| `PLibPrimary(self)`, `PLibSecondary(self)`, `PLibCooldown` | actions with a predicted cooldown |
+| `PLibRange` | default trace range |
+| `self:PLibAction(seconds)` | predicted cooldown, `true` when allowed |
+| `self:PLibTrace(range, mask)` | lag compensated trace |
+| `self:PLibFirstTime(fn, ...)` | once per prediction (sounds, effects) |
+| `self:PLibNotify(ns, key, args, kind)` | notify the owner (server) |
+
+| Entity field / method | |
+|---|---|
+| `PLibName`, `PLibModel`, `PLibVars` | |
+| `PLibUse(self, ply)`, `PLibUseDistance`, `PLibUseCooldown` | server |
+| `PLibInit(self)`, `PLibRemove(self)` | both realms |
+| `PLibDrawInfo(self)`, `PLibDrawDistance` | client |
+| `PLibScreen` | screen spec, or a function returning it |
+| `self:PLibOwner()` | |
+
+## screens
+
+`PLib.Screens.Attach(ent, { app, w, h, scale, pos, ang, reach, handlers, state, namespaces, onReady(view, ent) })`, `Detach(ent)`, `Count()` (client). Settings `p_lib.screensDistance`, `p_lib.screensFps`, preference `p_lib_screens_disable`.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/packs.md
+description: >-
+  Optional p_lib packs for Garry's Mod: items and inventories, DarkRP and
+  vehicle integrations, weapon and entity bases, screens on entities, HTTP.
+---
+
+# Packs
+
+Packs are optional parts of p_lib, loaded only when an addon lists them in `uses`.
+
+| Pack | Gives you | Page |
+|---|---|---|
+| `items` | item registry, inventories with stacks and weight, saved, synced to their owner only | [Items](./items) |
+| `integrations` | one API over DarkRP, Helix, NutScript, TTT, CPPI, vehicle addons and admin mods | [Integrations](./integrations) |
+| `bases` | a weapon base and an entity base with synced variables, predicted cooldowns, use rules | [Bases](./bases) |
+| `screens` | a web app drawn on an entity, used with the crosshair and E | [Screens](./screens) |
+| `http` | outgoing requests from the server (allowlisted), image downloads for clients | [HTTP](./http) |
+| `data` | key-value data per addon and per player, safe JSON files, settings export | [Storage and data](./storage#key-value-data-data-pack) |
+
+```lua
+uses = { "ui", "items", "integrations" }
+```
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/performance.md
+description: >-
+  Performance of p_lib in Garry's Mod: no idle hooks, allocation-free helpers,
+  batched networking, virtualized lists, release builds loading in 65 ms.
+---
+
+# Performance
+
+## What p_lib does
+
+* **No hook while idle.** Zones, animations, toasts, screens, nearby state and web updates add their `Think` or paint hooks only while they have work, and remove them after.
+* **Allocation-free helpers** for hot paths: `PLib.Vec` operates in place, `UI.Shapes` reuses its buffers, `PLib.DS.Pool` recycles objects, colors accept an output table.
+* **Batched network**: player state is sent every 50 ms in one message per player; web updates in one call per frame.
+* **Virtualized lists**: native and web tables paint only the visible rows (20 000 rows stay smooth).
+* **Scheduler**: `PLib.Scheduler.Run(id, fn, { budget = 2 })` spreads long work over several frames (`job:Check()` yields once the budget in milliseconds is spent).
+* **Release builds** bundle each addon into a few files: 65 ms to load p_lib and its Lab on a server instead of 500 ms.
+
+## Measuring
+
+| Command | Shows |
+|---|---|
+| `p_lib boot [n]` | load time by phase and the n slowest files (server or client console) |
+| `p_lib profile [seconds]` | time spent in every hook |
+| `p_lib netstats` | messages and bytes sent, received and rejected |
+| `p_lib_lab bench_*` | measurements of the Lab (web views, shapes, toolkit) |
+
+## Measured on a real server
+
+| Measure | Result |
+|---|---|
+| Web view opening | 91 ms new page, 8.6 ms from the pool (`p_lib.webPool`) |
+| Lua ↔ page round trip | about 5 ms |
+| Full-screen animated page at 4K | about 20 ms per frame: avoid |
+| Page size limit | 1400 KB |
+| Server load, release build | 65 ms |
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/screens.md
+description: >-
+  Interactive web screens on Garry's Mod entities: a Preact app drawn in 3D2D,
+  used with the crosshair and the use key, paused when far away.
+---
+
+# Screens on entities
+
+Add `"screens"` to `uses` (it loads `web`). A screen is a web app rendered on an entity: players aim at it with the crosshair and press **E** to click.
+
+```lua
+PLib.Bases.Entity("my_terminal", {
+    PLibModel = "models/props_lab/monitor01a.mdl",
+    PLibScreen = function(self)
+        return {
+            app = "my_addon.terminal",
+            w = 512, h = 320,                  -- page size in pixels
+            scale = 0.1,                       -- world units per pixel
+            pos = Vector(4, -25.6, 76),        -- top-left corner, relative to the entity
+            ang = Angle(0, 90, 90),            -- faces the entity's forward side
+            reach = 120,                       -- how far players can interact
+            namespaces = { "my_addon" },
+            handlers = { press = { fn = function() return A.Net.RequestAsync("press") end } },
+            onReady = function(view, ent) view:Set("title", "Terminal") end,
+        }
+    end,
+})
+```
+
+Or attach one yourself on the client: `PLib.Screens.Attach(ent, spec)`, `PLib.Screens.Detach(ent)`.
+
+* Hover and clicks are simulated in the page: buttons, tabs and rows get a `pl-hover` class.
+* Screens are drawn up to `p_lib.screensDistance` and refreshed at most `p_lib.screensFps` times per second; far screens are paused.
+* No hook runs while no screen exists. Players can hide all screens with `p_lib_screens_disable`.
+* Keep the page still at rest: a screen redraws its texture only at the configured rate.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/security.md
+description: >-
+  Security rules for Garry's Mod addons: server authority, net message
+  validation, no RunString or ReadTable, targeted data, safe SQL, strict web
+  pages.
+---
+
+# Security rules
+
+p_lib applies these rules for you; follow them in your own code.
+
+1. **The server decides.** Clients send intentions (buy this, use that). Your handler checks the facts again: money, distance, cooldown, ownership.
+2. **Every client message has a schema.** Typed fields with limits, a rate limit, a privilege. Invalid messages are dropped before your handler and counted. Clients cannot send `json`.
+3. **Never** `SendLua`, `BroadcastLua`, `RunString`/`CompileString` on received data, `net.ReadTable`/`ReadType` on the server, NW2 variables, `SetAllowLua(true)`.
+4. **Send to the players who need it.** Player state has visibility rules; non-replicated settings never leave the server; inventories go to their owner only.
+5. **Bounded everything.** Strings have a maximum length, lists a maximum size, streams a quota per player, queries a limit.
+6. **Permissions fail closed.** An unknown or pending answer is a refusal.
+7. **SQL only through the declarative API**: parameters everywhere, no string building.
+8. **Web pages**: strict CSP, escaped text, one entry point, schema-checked handlers. The page is untrusted.
+9. **No outgoing calls by default.** HTTP, image downloads and audio streams are off until the owner allows hosts; a player never chooses a URL. Addons may declare their own image hosts: `p_lib hosts` lists them and `p_lib.addonImageHosts` turns them off.
+10. **Downloaded content is checked**: allowed host, size cap, real PNG or JPEG.
+
+Text received from players is cleaned (`PLib.Util.Sanitize`): control characters, bidirectional overrides and zero-width characters are removed, invalid UTF-8 is refused.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/api/services.md
+description: >-
+  p_lib services API for Garry's Mod: schemas, translations, settings,
+  preferences, permissions, net messages, requests, streams, storage, commands,
+  scheduler.
+---
+
+# Services
+
+Always loaded. In an addon, use the context versions (`A.Config`, `A.Net`...) which prefix names for you.
+
+## PLib.Schema
+
+| Function | |
+|---|---|
+| `Check(def, value)` | `true, normalized` or `false, reason` |
+| `Validate(def, path)` | raises an error if `def` is not a valid schema |
+| `Register(name, fn(def, value))` | new type |
+| `IsType(name)` | |
+
+Types and options: see [Settings](/guide/settings#schema-types).
+
+## PLib.I18n
+
+| Function | Realm | |
+|---|---|---|
+| `T(ns, key, args, lang)` | sh | translated, formatted, plural chosen with `args.n` |
+| `Raw(ns, key, args, lang)` | sh | without placeholder replacement |
+| `Add(code, phrases, ns)` | sh | add phrases |
+| `Has(code, key)`, `Languages()` | sh | |
+| `GetLanguage()`, `ServerLanguage()` | sh | language used by this realm, server language |
+| `PluralCategory(code, n)` | sh | `zero one two few many other` |
+
+`PLib.L(key, args)` translates p_lib's own phrases; `A.L` your addon's.
+
+## PLib.Config
+
+| Function | Realm | |
+|---|---|---|
+| `Define(key, def)` | sh | `def` = schema + `category`, `default`, `replicated` |
+| `Get(key)`, `Default(key)`, `IsDefault(key)` | sh | |
+| `OnChanged(key, owner, fn(value, before))` | sh | |
+| `Override(key, value)` | sh | value used when nothing is saved |
+| `Keys(namespace)`, `Namespaces()` | sh | |
+| `Set(key, value, actor)`, `Reset(key, actor)` | sv | saved, logged, broadcast if replicated ; returns `ok, reasonKey` |
+| `CanEdit(actor, key)` | sv | `<namespace>.config` privilege |
+| `Set(key, value)`, `Reset(key)`, `CanEdit(key)`, `RequestAll()` | cl | requests to the server |
+
+Hook: `PLib.Config.OnChanged(key, value, before)`.
+
+## PLib.Prefs
+
+`Define(convar, def)` (schema + `help`, `userinfo`), `Get(convar)`, `Set(convar, value)`, `OnChanged(convar, id, fn(value))` (client).
+
+## PLib.Perm
+
+| Function | Realm | |
+|---|---|---|
+| `Register(name, minAccess, description)` | sh | `minAccess`: `user`, `admin`, `superadmin` |
+| `Has(ply, name)` | sh | `PLib.Console` has everything ; on clients only for `LocalPlayer()` |
+| `CanTarget(actor, target)` | sh | immunity by rank |
+| `UsesCAMI()` | sh | |
+| `GrantedFor(ply)`, `PlayersWith(name)`, `Invalidate(ply)` | sv | |
+
+Hook: `PLib.Perm.OnChanged(ply)`.
+
+## PLib.Net
+
+| Function | Realm | |
+|---|---|---|
+| `Register(name, { dir, fields, rate, privilege })` | sh | `dir`: `toServer` or `toClient` |
+| `Receive(name, fn)` | sh | server: `fn(ply, data)` ; client: `fn(data)` |
+| `Send(name, data, recipients)` | sv | recipients: player, list, or `nil` for everyone |
+| `SendToServer(name, data)` | cl | |
+| `RegisterRequest(name, { fields, reply, rate, privilege, timeout })` | sh | |
+| `Answer(name, fn(ply, data) → ok, result)` | sv | `false, "phrase.key"` refuses |
+| `Request(name, data, cb(ok, result), timeout)`, `RequestAsync(name, data, timeout)` | cl | |
+| `RegisterStream(name, { dir, maxBytes, privilege, json })` | sh | |
+| `Stream(name, payload, recipients, onDone)` | sv | |
+| `StreamToServer(name, payload, onDone)` | cl | |
+| `ReceiveStream(name, fn)` | sh | |
+| `RegisterCodec(name, { bits, write, read, check })` | sh | custom codec |
+| `AbuseCount(ply)` | sv | rejected messages |
+
+Codecs and field options: see [Networking](/guide/networking#codecs). Hook: `PLib.Net.OnRejected(ply, name, reason)`.
+
+## PLib.Sync and notifications
+
+| API | Realm | |
+|---|---|---|
+| `PLib.Sync.IsReady(ply)`, `WhenReady(ply, fn)`, `ReadyPlayers()` | sv | client handshake done |
+| `PLib.Notify(recipients, ns, key, args, kind)` | sv | translated on each client |
+| `PLib.Notify(ns, key, args, kind)` | cl | |
+| `PLib.NOTIFY_INFO`, `NOTIFY_SUCCESS`, `NOTIFY_WARNING`, `NOTIFY_ERROR` | sh | kinds |
+
+Hooks: `PLib.PlayerReady(ply)` (server), `PLib.Notify.Show(kind, text, ns, key, args)` (client, return `true` to replace the display).
+
+## PLib.Storage (server)
+
+| Function | Callback |
+|---|---|
+| `Define(name, { columns, indexes, unique, shared })` | |
+| `Insert(name, row, cb)` | `cb(id)` |
+| `Upsert(name, row, keyColumns, cb)` | |
+| `Select(name, { where, order = { column, "asc"/"desc" }, limit, offset }, cb)` | `cb(rows)` |
+| `First(name, where, cb)` | `cb(row)` |
+| `Count(name, where, cb)` | `cb(n)` |
+| `Update(name, where, values, cb)` | `cb(changedRows)` |
+| `Delete(name, where, cb)` | `cb(deletedRows)` |
+| `OnReady(id, fn)` | storage connected |
+| `EscapeLike(s)` | |
+
+Every callback also receives an error as second argument when something failed.
+
+## PLib.Commands
+
+`Root(command, ns)`, `Add(command, sub, spec)`, `ChatAlias(command, word)`, `Run(command, actor, tokens, source)`, `Parse(specs, tokens, actor)`, `FindPlayer(text, actor)`, `ParseChat(text)`. Spec and argument types: see [Commands](/guide/commands).
+
+## PLib.Scheduler
+
+```lua
+PLib.Scheduler.Run("my_addon.scan", function(job)
+    for i, ent in ipairs(ents.GetAll()) do
+        check(ent)
+        job:Check()                 -- yields when the frame budget is spent
+    end
+    return "done"
+end, { budget = 2, onDone = function(result) end, onError = function(err) end })
+
+PLib.Scheduler.IsRunning("my_addon.scan")
+PLib.Scheduler.Cancel("my_addon.scan")
+local queueLog = PLib.Scheduler.Batch("my_addon.logs", 2, function(items) saveRows(items) end)
+queueLog(row)                          -- items collected for 2 s, then flushed together
+```
+
+## PLib.Capabilities
+
+`Provide(name, id, provider)` (`priority`, `detect()`, `Handles(subject)`, methods), `For(name, subject, method)`, `Get(name)`, `Has(name)`, `List(name)`, `Refresh()`. `PLib.Capability` = `For`. See [Integrations](/guide/integrations).
+
+## PLib.Content (server)
+
+`AddWorkshop(id, source)`, `DetectWorkshopId(probeFile)`, `Mount()` (done at startup: p_lib's item, then each addon's `content`).
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/reference/settings.md
+description: >-
+  Every p_lib server setting and player preference for Garry's Mod, with type,
+  default value, range and replication.
+---
+
+# Settings
+
+Server settings of p_lib, edited in the hub (`p_lib menu`), with `p_lib config <key> <JSON>`, or exported with `p_lib config_export p_lib`. Editing needs the `p_lib.config` privilege. **Replicated** settings are sent to players; the others never leave the server.
+
+Settings of a module or pack only exist when an addon loads it.
+
+## General
+
+| Key | Type | Default | Range | Replicated | Meaning |
+|---|---|---|---|---|---|
+| `p_lib.language` | enum | `"en"` | en, fr | yes | Server language |
+| `p_lib.useGameLanguage` | bool | `false` |  | yes | Use each player's game language |
+| `p_lib.chatCommands` | bool | `true` |  |  | Chat commands |
+| `p_lib.chatPrefixes` | list | `["!","/"]` |  |  | Chat command prefixes |
+
+## Content
+
+| Key | Type | Default | Range | Replicated | Meaning |
+|---|---|---|---|---|---|
+| `p_lib.contentDelivery` | enum | `"workshop"` | workshop, none |  | Content delivery |
+| `p_lib.workshopId` | string | `""` |  |  | Workshop item of p_lib |
+
+## Security
+
+| Key | Type | Default | Range | Replicated | Meaning |
+|---|---|---|---|---|---|
+| `p_lib.permissionOverrides` | map | `{}` |  |  | Privilege overrides (without an admin mod) |
+| `p_lib.clientDiagnostics` | bool | `false` |  | yes | Report client errors to the server console |
+
+## Network
+
+| Key | Type | Default | Range | Replicated | Meaning |
+|---|---|---|---|---|---|
+| `p_lib.streamChunksPerSecond` | int | `8` | 1 to 64 |  | Large transfer speed (chunks per second) |
+
+## Interface (ui)
+
+| Key | Type | Default | Range | Replicated | Meaning |
+|---|---|---|---|---|---|
+| `p_lib.uiTheme` | string | `"dark"` |  | yes | Default theme |
+| `p_lib.uiThemeChoice` | bool | `true` |  | yes | Players can pick their theme |
+| `p_lib.uiAccent` | color | `Color(124, 158, 255)` |  | yes | Accent color |
+| `p_lib.uiShaders` | bool | `true` |  | yes | Shader-based rounded shapes |
+| `p_lib.toasts` | bool | `true` |  | yes | p_lib notifications |
+| `p_lib.toastPosition` | enum | `"right"` | right, left, top, bottom | yes | Notification position |
+| `p_lib.toastSeconds` | int | `5` | 2 to 20 | yes | Notification duration (seconds) |
+| `p_lib.restyleDerma` | bool | `false` |  | yes | Restyle GMod popups |
+| `p_lib.fontFallbackLanguages` | list | `["ru","uk","bg","el","ja","ko","zh"]` |  | yes | Languages that use the fallback font |
+
+## Web (web)
+
+| Key | Type | Default | Range | Replicated | Meaning |
+|---|---|---|---|---|---|
+| `p_lib.webEnabled` | bool | `true` |  | yes | Web interfaces (HTML) |
+| `p_lib.webPool` | int | `1` | 0 to 4 | yes | Preloaded web pages (faster opening, uses memory) |
+| `p_lib.webImageHosts` | list | `[]` |  | yes | Allowed remote image hosts in web interfaces |
+
+## World (world)
+
+| Key | Type | Default | Range | Replicated | Meaning |
+|---|---|---|---|---|---|
+| `p_lib.zoneInterval` | number | `0.25` | 0.1 to 5 |  | Zone check interval (seconds) |
+| `p_lib.afkSeconds` | int | `300` | 0 to 86400 | yes | AFK after (seconds, 0 = off) |
+| `p_lib.audioDomains` | list | `[]` |  | yes | Allowed audio stream domains |
+
+## Integrations (pack)
+
+| Key | Type | Default | Range | Replicated | Meaning |
+|---|---|---|---|---|---|
+| `p_lib.integrationsDisabled` | list | `[]` |  | yes | Disabled integrations (ids, see p_lib integrations) |
+
+## HTTP and images (pack)
+
+| Key | Type | Default | Range | Replicated | Meaning |
+|---|---|---|---|---|---|
+| `p_lib.httpEnabled` | bool | `false` |  |  | Allow outgoing HTTP requests from the server |
+| `p_lib.httpHosts` | list | `[]` |  |  | Hosts the server may call (example.com or \*.example.com) |
+| `p_lib.httpTimeout` | int | `10` | 1 to 60 |  | HTTP timeout (seconds) |
+| `p_lib.httpMaxBytes` | int | `1048576` | 1024 to 8388608 |  | Largest accepted HTTP response (bytes) |
+| `p_lib.httpPerMinute` | int | `30` | 1 to 600 |  | HTTP requests per minute and per addon |
+| `p_lib.httpBackend` | enum | `"auto"` | auto, reqwest, chttp, gmod |  | HTTP backend (auto uses gmsv_reqwest or gmsv_chttp when installed) |
+| `p_lib.imageHosts` | list | `[]` |  | yes | Hosts players may download images from |
+| `p_lib.imageMaxBytes` | int | `2097152` | 16384 to 8388608 | yes | Largest downloaded image (bytes) |
+| `p_lib.addonImageHosts` | bool | `true` |  | yes | Allow the image hosts declared by addons (see p_lib hosts) |
+
+## Items (pack)
+
+| Key | Type | Default | Range | Replicated | Meaning |
+|---|---|---|---|---|---|
+| `p_lib.itemsSlots` | int | `24` | 1 to 256 | yes | Slots in a player inventory |
+| `p_lib.itemsMaxWeight` | number | `50` | 0 to 100000 | yes | Maximum weight of a player inventory (0 = no limit) |
+
+## Screens (pack)
+
+| Key | Type | Default | Range | Replicated | Meaning |
+|---|---|---|---|---|---|
+| `p_lib.screensDistance` | int | `700` | 64 to 4096 | yes | Distance at which web screens are drawn |
+| `p_lib.screensFps` | int | `30` | 1 to 60 | yes | Refresh rate of web screens (per second) |
+
+## Player preferences
+
+Client convars, saved by the game, validated by their schema, listed in the hub under "My preferences".
+
+| Convar | Type | Default | Range | Meaning |
+|---|---|---|---|---|
+| `p_lib_language` | string | `""` |  | interface language of this player (empty = server language) |
+| `p_lib_palette_key` | int | `0` | 0 to 512 | key that opens the command palette (button code, 0 = none; or bind a key to p_lib palette) |
+| `p_lib_screens_disable` | bool | `false` |  | hide web screens on entities (saves performance) |
+| `p_lib_ui_blur` | bool | `true` |  | blur behind windows |
+| `p_lib_ui_derma` | bool | `true` |  | restyle GMod popups when the server allows it |
+| `p_lib_ui_motion` | bool | `true` |  | interface animations |
+| `p_lib_ui_scale` | number | `1` | 0.8 to 1.25 | interface scale (0.8 - 1.25) |
+| `p_lib_ui_theme` | string | `""` |  | interface theme (empty = server default) |
+| `p_lib_volume_effects` | number | `1` | 0 to 1 | effects volume (0 - 1) |
+| `p_lib_volume_music` | number | `1` | 0 to 1 | music volume (0 - 1) |
+| `p_lib_volume_ui` | number | `1` | 0 to 1 | ui volume (0 - 1) |
+| `p_lib_web_dev` | string | `""` |  | dev server URL for web apps (needs developer 1, localhost only) |
+| `p_lib_web_disable` | bool | `false` |  | never use web interfaces (native fallback) |
+
+Addon keys bound with `PLib.Input.Action` are preferences too (`<prefix>_key_<action>`), read by the server through userinfo.
+
+Debug logs: `p_lib_debug 1` (server) and `p_lib_debug_cl 1` (client).
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/settings.md
+description: >-
+  Server settings, player preferences and permissions in Garry's Mod with p_lib:
+  schemas, replication, settings hub, CAMI privileges, admin mod integration.
+---
+
+# Settings, preferences, permissions
+
+## Server settings
+
+```lua
+A.Config.Define("price", { category = "shop", type = "int", default = 50, min = 0, max = 100000, replicated = true })
+A.Config.Define("currency", { category = "shop", type = "string", maxLength = 8, default = "$", replicated = true })
+A.Config.Define("mode", { category = "shop", type = "enum", values = { "normal", "sale" }, default = "normal" })
+A.Config.Define("banned", { category = "shop", type = "list", of = { type = "string", maxLength = 32 }, maxItems = 64, default = {} })
+A.Config.Define("accent", { category = "look", type = "color", default = Color(79, 140, 255), replicated = true })
+
+local price = A.Config.Get("price")
+A.Config.OnChanged("price", "my_addon.cache", function(value, before) rebuildPrices() end)
+```
+
+* The **server is the source of truth**. Values are saved in the database and survive restarts.
+* `replicated = true` sends the value to every player (only those); non-replicated settings never leave the server.
+* Every value goes through its schema: a bad value from a command, the hub or an import is refused.
+* Priority: value saved in the database, then `A.Config.Override(key, value)` from your code, then the default.
+* Server owners edit settings in the hub (`p_lib menu`) or with `p_lib config my_addon.price 75`. Editing needs the `my_addon.config` privilege.
+
+Label each setting in your language files under `config.<key>`; the hub shows the label in the player's language. Optional extras, shown when they exist:
+
+* `config.<key>.desc`: a description under the label;
+* `config.<key>.<value>`: the label of each choice of an `enum` setting;
+* `config.category.<category>`: the heading of each category (the `category` field of the setting, `general` by default).
+
+```lua
+-- lua/my_addon/lang/en.lua
+return {
+    config = {
+        mode = { [""] = "Mode", desc = "How orders are processed.", fast = "Fast", safe = "Safe" },
+        category = { orders = "Orders" },
+    },
+}
+```
+
+`[""]` is the label of the group itself: `mode = { [""] = "Mode", desc = "..." }` gives `config.mode` and `config.mode.desc`.
+
+Descriptions, choice labels, category headings and `[""]` need p_lib 1.2 (`requires = { p_lib = "^1.2" }`); older versions show the label only.
+
+### Schema types
+
+| Type | Options |
+|---|---|
+| `bool` | |
+| `int`, `number` | `min`, `max` |
+| `string` | `maxLength`, `minLength`, `pattern` (Lua pattern), `raw` (skip control-character cleaning) |
+| `enum` | `values` |
+| `list` | `of` (item schema), `maxItems`, `minItems`, `unique` |
+| `map` | `keys` (key schema), `of` (value schema), `maxItems` |
+| `struct` | `fields = { name = schema }` ; fields may have `default` or `optional = true` ; unknown fields are refused |
+| `color` | `Color(r, g, b, a)` |
+| `steamid` | SteamID or SteamID64, stored as SteamID64 |
+| `vector` | `Vector` |
+
+The same schemas validate network fields, web messages, item data and stored values: `PLib.Schema.Check(def, value)` returns `ok, normalized`.
+
+## Player preferences
+
+```lua
+A.Prefs.Define("compact", { type = "bool", default = false, help = "My addon: compact list" })
+A.Prefs.Define("volume", { type = "number", default = 0.8, min = 0, max = 1, help = "My addon: volume" })
+
+if A.Prefs.Get("compact") then ... end
+```
+
+Preferences are client convars (`mad_compact`), saved by the game, validated by their schema, listed in the hub under "My preferences". `userinfo = true` lets the server read them (`ply:GetInfoNum`).
+
+Players see your addon's name as a heading, then a label and a description for each preference, taken from your language files: `prefs.<key>`, `prefs.<key>.desc` and `prefs.<key>.<value>` for the choices of an `enum` (an empty value shows "Server default"). Without them, the hub falls back to `help`. Optional fields:
+
+| Field | Effect |
+|---|---|
+| `widget = "percent"` | slider shown as a percentage (volumes, opacity) ; `step` sets the increment |
+| `widget = "key"` | key picker: click, press a key; right click removes it |
+| `widget = "language"` / `"theme"` | list of the available languages or themes, plus "Server default" |
+| `order` | position in the group (lower first) |
+| `visible = function() ... end` | shown only when it returns true (for example when a server setting allows it) |
+| `hidden = true` | never listed (internal values such as a saved window position) |
+| `advanced = true` | listed only with `developer 1` |
+
+The technical convar name is not shown to players. These fields and phrases need p_lib 1.2; older versions ignore them.
+
+## Permissions
+
+```lua
+A.Perm.Register("sell", "admin", "Sell items to other players")   -- default rank: user, admin or superadmin
+
+if A.Perm.Has(ply, "sell") then ... end
+```
+
+* With an admin mod supporting CAMI, the privilege `my_addon.sell` is registered there and granted like any other.
+* Without CAMI, the default rank applies, and `p_lib.permissionOverrides` changes it (`{ "my_addon.sell": "superadmin" }`).
+* Unknown answers mean **no**. On the client, `PLib.Perm.Has(LocalPlayer(), name)` uses the privileges the server sent.
+* Privileges in network definitions and commands are written short (`privilege = "sell"`) and prefixed for you.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/release.md
+description: >-
+  Ship a Garry's Mod addon built on p_lib: checks, Workshop content, required
+  items, unlisted items, versions and bundled release builds.
+---
+
+# Shipping an addon
+
+## Before releasing
+
+1. `luajit ../p_lib/tools/check.lua --root lua`: static check, then `luajit ../p_lib/tests/run.lua --addon .`: offline tests ([Testing](./testing)).
+2. Your suites pass in game: `p_lib test my_addon all`.
+3. Web bundles are up to date: `node web/build.mjs --check` (or rebuild them).
+4. Every language file has the same keys as `en.lua`.
+
+## Workshop
+
+* Bump `version` in the manifest, keep `requires = { p_lib = "^1.0" }`.
+* Assets of the addon (materials, fonts, sounds) go in its own item; `content = { "self" }` in the manifest makes the server send it to players.
+* Workshop file paths must be lowercase.
+* Mark p_lib as a **required item** of your Workshop item.
+* Upload with gmpublisher or `gmad` + `gmpublish`. Items meant for one server can stay **Unlisted** (not Hidden: players could not download the content).
+
+## Release builds
+
+p_lib supports bundled releases: each original file becomes a function registered with `PLib.Packed.Add(addon, build, path, fn)` inside a few `lua/p_lib_packed/<addon>_sh_N.lua` / `_sv_N.lua` files (server files never go into a bundle sent to clients). The loader runs those functions instead of compiling one file at a time, which divides the load time by about 8. A development copy installed next to a release is reported.
+
+## Versions
+
+p_lib follows semantic versioning: `^1.0` accepts every 1.x release. Breaking changes only happen in a new major version.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/storage.md
+description: >-
+  Database storage for Garry's Mod addons with p_lib: declared tables, SQLite or
+  MySQLOO, safe queries, key-value data per player, atomic JSON files.
+---
+
+# Storage and data
+
+## Declared tables
+
+Tables are declared once; p_lib creates them, adds missing columns, and builds every query with parameters. You never write SQL.
+
+```lua
+-- server
+A.Storage.Define("orders", {
+    columns = {
+        { "id", "integer", primary = true, auto = true },
+        { "steamid", "text", notNull = true, size = 20 },
+        { "item", "text", size = 32 },
+        { "total", "integer", default = 0 },
+        { "note", "text", long = true },
+    },
+    indexes = { { "steamid" } },
+})
+
+A.Storage.Insert("orders", { steamid = ply:SteamID64(), item = "apple", total = 10 }, function(id) end)
+A.Storage.Select("orders", { where = { steamid = sid, total = { ">=", 100 } }, order = { "id", "desc" }, limit = 20 }, function(rows) end)
+A.Storage.First("orders", { id = 4 }, function(row) end)
+A.Storage.Count("orders", { item = { "in", { "apple", "pear" } } }, function(n) end)
+A.Storage.Update("orders", { id = 4 }, { total = 15 }, function(changed) end)
+A.Storage.Upsert("orders", { id = 4, steamid = sid, total = 20 }, { "id" })
+A.Storage.Delete("orders", { id = 4 })
+```
+
+* Column types: `integer`, `text`, `real`; options `primary` (several columns make a composite key), `auto`, `notNull`, `default`, `size`, `long`.
+* Conditions: a value means `=`, or `{ op, value }` with `= != < <= > >= in contains` (`contains` escapes `%` and `_`), and `["$or"] = { { a = 1 }, { b = 2 } }`.
+* `Update` and `Delete` without a condition are refused; `limit` is capped at 1000.
+* Callbacks receive `(result, error)`.
+* Drivers: SQLite (default), MySQL through MySQLOO (`data/p_lib/database.json`), memory (tests).
+
+## Key-value data (`data` pack)
+
+For counters, small states or per-player values, no table is needed:
+
+```lua
+-- uses = { "data" }
+A.Data.Set("jackpot", 500)
+A.Data.Get("jackpot", 0):Then(function(n) end)
+A.Data.Increment("visits")
+A.Data.Update("record", function(old) return math.max(old, score) end, 0)
+
+local p = A.Data.Player(ply)                 -- or a SteamID64
+p.Increment("kills")
+p.All():Then(function(values) PrintTable(values) end)
+```
+
+Every call returns a promise. Operations on the same key run one after the other, so concurrent increments never lose a write. Values are any JSON-compatible value up to 64 KB.
+
+## JSON files
+
+```lua
+local path = A.Data.File("state")                 -- p_lib/addons/my_addon/state.json
+PLib.Files.WriteJSON(path, { round = 4 }, true)    -- pretty printed
+local value, source = PLib.Files.ReadJSON(path, {}) -- source: "main", "backup" or "missing"
+```
+
+`WriteJSON` writes a temporary file, reads it back, keeps the previous version as `.bak.json`, then renames. `ReadJSON` falls back to the backup if the main file is missing or broken. Paths are validated (no `..`, `.json` only).
+
+## Exporting settings
+
+`p_lib config_export my_addon` writes the changed settings of an addon to `data/p_lib/exports/my_addon.json`; `p_lib config_import my_addon` applies them back, each value going through its schema.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/testing.md
+description: >-
+  Test Garry's Mod addons with p_lib: in-game test suites, an offline GMod
+  simulator for LuaJIT, benchmarks and a static Lua check.
+---
+
+# Testing
+
+Add `"dev"` to `uses` and put your suites in a `tests/` folder listed in `files`.
+
+```lua
+-- lua/my_addon/tests/sh_prices.lua
+local A = PLib.Get("my_addon")
+
+PLib.Test.Suite("my_addon", "prices", function(t)
+    t:Equal("two apples", price("apple", 2), 10)
+    t:Near("discount", applyDiscount(10, 0.15), 8.5)
+    t:Throws("unknown item", function() price("nothing", 1) end, "unknown item")
+end)
+
+PLib.Test.Suite("my_addon", "server.storage", { realm = "server", timeout = 10 }, function(t)
+    local id = t:Await(PLib.Async.Promise(function(resolve)
+        A.Storage.Insert("orders", { steamid = "76561198000000001", total = 5 }, resolve)
+    end))
+    t:Check("inserted", type(id) == "number", id)
+end)
+```
+
+| Method | Checks |
+|---|---|
+| `t:Check(label, condition, detail)` | a condition ; `detail` is printed on failure |
+| `t:Equal(label, got, expected)` | deep equality |
+| `t:Near(label, got, expected, epsilon)` | numbers |
+| `t:Throws(label, fn, pattern)` | `fn` raises an error (matching `pattern`) |
+| `t:Await(promise)` | waits for a promise inside the suite |
+| `t:Wait(seconds)`, `t:Log(fmt, ...)` | |
+
+Suites without `realm` run on both sides. Run them in game with `p_lib test my_addon [server|client|all]` (privilege `p_lib.dev`); results are printed in the console of the server too.
+
+## Offline
+
+p_lib's repository contains a Garry's Mod simulator (`tests/mocks/`): realms, net, timers, hooks, players, entities, files, panels. `luajit tests/run.lua` boots p_lib and the Lab inside it and runs every suite on a server and on clients, plus specs written directly against the simulator (`tests/spec/*.lua`).
+
+For your own addon, write specs in `tests/spec/*_spec.lua` and run them from the addon's folder, with p_lib next to it:
+
+```
+luajit ../p_lib/tests/run.lua --addon .
+```
+
+```lua
+-- my_addon/tests/spec/shop_spec.lua
+local helpers = require("helpers")
+
+describe("shop", function()
+    it("sells an apple", function()
+        local w, PLib = helpers.world()               -- p_lib and your addon, server and clients
+        local ply = w:AddPlayer({ name = "Alice" })
+        w:Advance(1)
+        expect(PLib.Get("my_addon") ~= nil):toBe(true)
+        helpers.noFailures(w)                          -- Lua errors, errors p_lib caught and logged, addons that failed to load
+    end)
+end)
+```
+
+## Benchmarks
+
+```lua
+local result = PLib.Bench.Measure(function() expensive() end, 1000)   -- 5 batches of 1000 calls
+PLib.Bench.Report("my_addon.expensive", result)                       -- { iterations, us = median microseconds per call, best }
+```
+
+## Static check
+
+`luajit tools/check.lua` checks every Lua file of the repository: syntax, no global but `PLib` written, banned APIs (`RunString`, `CompileString`, `SendLua`, `BroadcastLua`, `net.ReadTable`, `net.ReadType`, `SetAllowLua(true)`, NW2 variables...), no BOM, no CRLF, no control characters.
+
+For your addon: `luajit ../p_lib/tools/check.lua --root lua`. Add `--global MyAddon` if it writes its own global, and `--allow http.Fetch=cl_file.lua` for a deliberate exception in one file.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/api/dev.md
+description: >-
+  p_lib test and benchmark API for Garry's Mod: test suites, assertions, async
+  tests, server and client runs, micro benchmarks.
+---
+
+# Tests and benchmarks
+
+Loaded with `uses = { "dev" }`.
+
+## PLib.Test
+
+| API | |
+|---|---|
+| `Suite(ns, name, opts, fn(t))` | `opts`: `realm` (`server`, `client`, `shared` by default), `timeout` (seconds, default 15) ; `opts` may be omitted |
+| `RunServer(filter)`, `RunClient(filter)` → promise of a summary | `filter`: text found in `ns/name`, or `all` |
+| `Run(filter, onSuite)`, `Select(filter)` | |
+
+Summary: `{ passed, failed, suites, failures = { "ns/name: label" } }`.
+
+| `t` method | |
+|---|---|
+| `Check(label, condition, detail)` | |
+| `Equal(label, got, expected)` | deep |
+| `Near(label, got, expected, epsilon)` | |
+| `Throws(label, fn, pattern)` | |
+| `Await(promise)`, `Wait(seconds)` | suites run in a coroutine |
+| `Log(fmt, ...)` | note printed with the result |
+
+Command: `p_lib test <filter> [server|client|all]` (privilege `p_lib.dev`).
+
+## PLib.Bench
+
+`Measure(fn, iterations = 1000, batches = 5)` → `{ iterations, us (median microseconds per call), best }` ; `Report(name, data)` prints `[p_lib bench] name {json}` on the client and the server console.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/context.md
+description: >-
+  The p_lib addon context in GLua: prefixed settings, network messages, storage
+  tables, permissions, commands, translations and notifications for your Garry's
+  Mod addon.
+---
+
+# The addon context
+
+```lua
+local A = PLib.Get("my_addon")
+```
+
+Call it at the top of every file of your addon. It returns the same table everywhere.
+
+| Field | What it does | Realm |
+|---|---|---|
+| `A.id`, `A.name`, `A.version`, `A.prefix`, `A.manifest` | identity | both |
+| `A.Log.Debug/Info/Warn/Error(fmt, ...)` | logs prefixed with the addon name | both |
+| `A.L(key, args, lang)` | translated phrase of the addon namespace | both |
+| `A.Phrases(code, table)` | add phrases at runtime | both |
+| `A.Key(key)` | `"my_addon." .. key` | both |
+| `A.Notify(recipients, key, args, kind)` | notification sent to players, translated on their side | server |
+| `A.Notify(key, args, kind)` | local notification | client |
+| `A.Config.*` | settings `my_addon.<key>` ([Settings](./settings)) | both |
+| `A.Prefs.*` | player preferences `<prefix>_<key>` | both |
+| `A.Perm.Register/Has/Name` | privileges `my_addon.<name>` | both |
+| `A.Net.*` | network messages, requests and streams `<prefix>.<name>` ([Networking](./networking)) | both |
+| `A.Storage.*` | tables `<prefix>_<name>` ([Storage](./storage)) | server |
+| `A.Commands.Add/ChatAlias` | console and chat commands ([Commands](./commands)) | both |
+| `A.OnPlayerReady(fn(ply))` | the client loaded its Lua and received settings and privileges | server |
+| `A.Data` | key-value data (`data` pack) | server |
+| `A.Http` | outgoing requests, rate limited per addon (`http` pack) | server |
+| `A.Items` | item registration and inventories (`items` pack) | both |
+
+Notification kinds: `PLib.NOTIFY_INFO`, `PLib.NOTIFY_SUCCESS`, `PLib.NOTIFY_WARNING`, `PLib.NOTIFY_ERROR`.
+
+## Player ready
+
+Sending a net message to a player who just spawned can arrive before their Lua is loaded. `A.OnPlayerReady` waits for the client handshake (Lua loaded, settings and privileges received): send your initial data there.
+
+```lua
+A.OnPlayerReady(function(ply)
+    A.Net.Send("init", { money = getMoney(ply) }, ply)
+end)
+```
+
+## Packs extend the context
+
+Packs add their own fields (`A.Data`, `A.Http`, `A.Items`) through `PLib.Addons.Extend(fn(A, manifest))`. Your own library addon can do the same.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/api/toolkit.md
+description: >-
+  p_lib toolkit for Garry's Mod Lua: math and easings, in-place vectors,
+  geometry, OKLab colors, formats, durations, promises, fuzzy search, seeded
+  random.
+---
+
+# Toolkit
+
+Pure functions, identical on both realms, tested offline.
+
+## PLib.Math
+
+| Function | |
+|---|---|
+| `Lerp(t, a, b)`, `InverseLerp(a, b, v)`, `Remap(v, inMin, inMax, outMin, outMax, clamped)` | |
+| `Smoothstep(e0, e1, x)`, `Smootherstep(e0, e1, x)` | |
+| `Approach(current, target, delta)` | moves by at most `delta` |
+| `ExpDecay(current, target, rate, dt)` | framerate-independent smoothing |
+| `SmoothDamp(current, target, velocity, smoothTime, dt, maxSpeed)` | returns `value, velocity` |
+| `Spring(current, target, velocity, stiffness, damping, dt)` | returns `value, velocity` |
+| `Round(v, decimals)`, `RoundTo(v, step)`, `Wrap(v, lo, hi)`, `PingPong(t, length)`, `Sign(v)`, `IsFinite(v)` | |
+| `WrapAngle(a)`, `AngleDelta(from, to)`, `LerpAngle(t, a, b)` | degrees |
+| `Sum`, `Mean`, `Median`, `Percentile(list, p)`, `StdDev` | |
+| `Tween(t, from, to, easing)` | `easing`: a name of `Math.Ease` or a function |
+| `CubicBezier(x1, y1, x2, y2)` | easing function, same as CSS `cubic-bezier` |
+| `NiceScale(lo, hi, ticks)` | `first, last, step` with round steps (charts) |
+| `Math.Ease.*` | `linear`, `in/out/inOut` + `Quad Cubic Quart Sine Expo Circ Back Bounce`, `outElastic`, `ease easeIn easeOut easeInOut` |
+
+## PLib.Vec
+
+Operations on `Vector` write into `out` (no allocation): `Set Add(out, a, b) Sub Scale(out, a, s) MulAdd(out, a, b, s) Lerp(out, t, a, b) Cross Normalize ClosestPointOnSegment(out, p, a, b) CatmullRom(out, t, p0, p1, p2, p3) QuadraticBezier(out, t, a, c, b) CubicBezier(out, t, a, c1, c2, b) LerpAngle(out, t, a, b) Predict(out, position, velocity, time, gravity) LeadTarget(out, shooter, target, targetVelocity, projectileSpeed)`.
+
+Scalars: `Dot LengthSqr Length DistSqr Dist2DSqr DistanceToSegment(p, a, b) LaunchAngles(speed, distance, height, gravity)`.
+
+`Vec.Path(points, samplesPerSegment)` → `path:Length()`, `path:At(distance, out)` (constant speed), `path:Sample(t, out)`.
+
+## PLib.Geom
+
+Numbers only, no tables: `RectContains RectIntersects RectIntersection RectUnion Fit(contentW, contentH, boxW, boxH) Cover Center`, `PointInPolygon(px, py, poly) PolygonArea PolygonCentroid ConvexHull(points)`, `SegmentIntersection ClosestPointOnSegment2D DistanceToSegment2D`, `PointInAABB AABBOverlap RayPlane RaySphere RayAABB`.
+
+## PLib.Color
+
+`Hex("#4f8cff")`, `ToHex(color, withAlpha)`, `ToHSV/FromHSV`, `ToHSL/FromHSL`, `ToOKLab/FromOKLab`, `ToOKLCH/FromOKLCH`, `Mix(a, b, t, out)` (in OKLab), `Lerp`, `WithAlpha`, `Lighten`, `Darken`, `Luminance`, `Contrast(a, b)` (WCAG ratio), `ReadableOn(background, light, dark)`, `Equal`, `Palette(accent, "dark"/"light")` (the theme generator).
+
+## PLib.Format
+
+| Function | English | French |
+|---|---|---|
+| `Number(1234.5, 1)` | `1,234.5` | `1 234,5` |
+| `Compact(15300)` | `15k` | `15 k` |
+| `Percent(0.256, 1)` | `25.6%` | `25,6 %` |
+| `Bytes(2048)` | `2.0 KB` | `2,0 KB` |
+| `Money(1500)` | `$1,500`, or the format of the active `economy` capability | `$1 500` |
+
+The language is the player's (or pass a code as last argument). `RegisterLocale(code, def)` adds a locale.
+
+## PLib.Time
+
+`ParseDuration("1h30m", defaultUnit)` → seconds (`perm` gives `Time.PERMANENT`; French units accepted), `FormatDuration(seconds, { parts, short, lang })` (`2 hours 5 minutes`), `Clock(seconds, alwaysHours)` (`5:42`), `Relative(timestamp, now, lang)` (`3 minutes ago`).
+
+## PLib.DS
+
+`LRU(capacity)` (`Get Set Has Peek Delete Keys Size Clear`), `Ring(capacity)` (`Push Get Latest Iterate ToList Count Clear`), `Heap(compare)` (`Push Pop Peek Size Clear`), `Deque()` (`PushFront PushBack PopFront PopBack PeekFront PeekBack Size`), `Set(items)` (`Add Remove Has Items Size`), `Pool(factory, reset, limit)` (`Acquire Release Size`).
+
+## PLib.Async
+
+```lua
+local p = PLib.Async.Promise(function(resolve, reject) ... end)
+p:Then(onOk, onError):Catch(fn):Finally(fn)
+
+PLib.Async.All({ p1, p2 }), Race(list), Resolve(v), Reject(e), Delay(seconds, value), Timeout(p, seconds, reason)
+PLib.Async.Retry(fn, attempts, baseDelay)           -- fn returns a promise ; exponential backoff
+PLib.Async.Wrap(fn, ...)                            -- callback(result, err) style to promise
+PLib.Async.Debounce(fn, delay), Throttle(fn, interval)
+
+PLib.Async.Run(function()
+    local reply = PLib.Async.Await(A.Net.RequestAsync("balance"))   -- inside Run only
+end)
+```
+
+## PLib.Serialize
+
+`ToJS(value)` (JSON safe to embed in JavaScript: `</script>` and line separators escaped ; `Object(t)` forces an empty table to `{}`), `DecodeJSON(text, { maxBytes, maxDepth, maxNodes })`, `EncodeJSON(value, pretty)`, `Base64Encode/Decode`, `CRC32(s)` (same as `util.CRC`), `Hex(s)`, `SHA256(s)`.
+
+## PLib.Text
+
+UTF-8 aware: `Length Sub Lower Upper Codes ToCodes FromCodes`, `Fold(s)` (lowercase without accents), `Fuzzy(query, candidate)` (score or `nil`), `FuzzySearch(query, list, getText, limit)`, `Levenshtein(a, b, maxDistance)`, `Closest(word, candidates, maxDistance)` ("did you mean"), `EscapeHTML EscapePattern EscapeLike Slug Truncate Split StartsWith EndsWith`.
+
+## PLib.Random
+
+```lua
+local rng = PLib.Random.New(42)          -- xoshiro128**, same sequence on server and clients
+rng:Next() rng:Int(1, 6) rng:Float() rng:Float(10) rng:Float(-1, 1) rng:Bool(0.3)
+rng:Pick(list) rng:Shuffle(list) rng:Gaussian(mean, deviation) rng:Weighted({ { "a", 1 }, { "b", 3 } })
+rng:State() rng:SetState(state)
+
+local loot = PLib.Random.LootTable({ { item = "gold", weight = 1, min = 1, max = 3 } }, { rolls = 2, unique = false })
+loot:Roll(rng)                            -- { { item = "gold", count = 2 } }
+PLib.Random.Hash(text)                    -- stable seed from a string
+```
+
+## PLib.Progression
+
+```lua
+local curve = PLib.Progression.Curve({ type = "exponential", base = 100, factor = 1.5 })
+curve:XpFor(3)          -- 250: total xp needed to reach level 3
+curve:LevelFor(400)     -- 3
+curve:Progress(400)     -- 3, 150, 225, 0.667: level, xp into the level, xp the level needs, fraction
+```
+
+Types: `linear` (`base`, `step`), `exponential` (`base`, `factor`), `power` (`base`, `exponent`), `table` (`thresholds`) ; `maxLevel` caps every curve. `RoundNice(value, digits)` rounds prices to friendly numbers.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/i18n.md
+description: >-
+  Translate a Garry's Mod addon with p_lib: language files, plural rules per
+  language, player language detection, number and duration formats.
+---
+
+# Translations
+
+Each addon has its own namespace (its id). Language files live in `lua/<root>lang/<code>.lua` and return plain tables; nested tables become dotted keys.
+
+```lua
+-- lua/my_addon/lang/en.lua
+return {
+    lang = { name = "English" },
+    shop = {
+        title = "Shop",
+        bought = { one = "You bought {n} item", other = "You bought {n} items" },
+        price = "Price: {price}",
+    },
+    config = { price = "Price of an item" },
+}
+```
+
+```lua
+A.L("shop.title")                 -- "Shop"
+A.L("shop.bought", { n = 3 })     -- "You bought 3 items"
+A.L("shop.price", { price = PLib.Format.Money(40) })
+PLib.I18n.T("other_addon", "key", args)
+```
+
+## Plurals
+
+A phrase that is a table of plural categories (`zero`, `one`, `two`, `few`, `many`, `other`) is chosen with `args.n` (or `args.count`), following the rules of each language: English and French differ on 0, Polish and Russian use `few` and `many`. Missing categories fall back to `other`.
+
+## Which language
+
+1. the player's `p_lib_language` convar, if set;
+2. the game language (`gmod_language`) when `p_lib.useGameLanguage` is on;
+3. the server language `p_lib.language`;
+4. English.
+
+A missing phrase falls back the same way, then shows its key, so it is easy to spot.
+
+## The server sends keys, never text
+
+`A.Notify(ply, "shop.bought", { n = 3 })`, `ctx:Reply(...)`, `PLib.Chat.Send(...)` and web pages all carry the key and the arguments. Each player reads the text in their own language.
+
+## Formats
+
+`PLib.Format.Number(1234.5, 1)` gives `1,234.5` in English and `1 234,5` in French; `Compact`, `Percent`, `Bytes`, `Money` (through the economy capability) and `PLib.Time.FormatDuration`, `Relative` follow the language too.
+
+## Checking your files
+
+Keep every language file with exactly the keys of `en.lua` and the same `{placeholders}`. p_lib's own repository checks its files offline; doing the same for your addon avoids half-translated interfaces.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/bases.md
+description: >-
+  SWEP and SENT bases for Garry's Mod with p_lib: networked variables, predicted
+  cooldowns, lag-compensated traces, use distance and translated names.
+---
+
+# Weapon and entity bases
+
+Add `"bases"` to `uses`, and register your classes in a **shared** file.
+
+## Weapon
+
+```lua
+PLib.Bases.Weapon("my_scanner", {
+    PLibName = "my_addon.weapons.scanner",      -- translated PrintName, updated when the language changes
+    Category = "My addon",
+    Spawnable = true,
+    PLibCooldown = 0.4,                         -- seconds between primary/secondary actions
+    PLibRange = 2048,
+    PLibVars = { { "Int", "Mode" } },           -- NetworkVars: SetMode / GetMode
+    PLibPrimary = function(self)
+        local tr = self:PLibTrace()             -- lag compensated on the server
+        self:PLibFirstTime(function() self:EmitSound("buttons/blip1.wav") end)
+        if SERVER and tr.Hit then self:PLibNotify("my_addon", "scan", { target = tostring(tr.Entity) }) end
+    end,
+    PLibSecondary = function(self) self:SetMode(1 - self:GetMode()) end,
+})
+```
+
+`self:PLibAction(seconds)` is a networked, predicted cooldown: it returns `true` and arms the cooldown, or `false` while it runs.
+
+## Entity
+
+```lua
+PLib.Bases.Entity("my_crate", {
+    PLibName = "my_addon.entities.crate",
+    Category = "My addon",
+    Spawnable = true,
+    PLibModel = "models/items/item_item_crate.mdl",
+    PLibUseDistance = 120,                      -- Use only within this distance
+    PLibUseCooldown = 0.5,                      -- per player
+    PLibVars = { { "Int", "Opened" } },
+    PLibUse = function(self, ply)               -- server
+        self:SetOpened(self:GetOpened() + 1)
+    end,
+    PLibDrawInfo = function(self) end,          -- client, after the model is drawn
+})
+```
+
+* The base sets the model, physics and `SIMPLE_USE` on the server.
+* `self:PLibOwner()` uses the owner capability (DarkRP doors, CPPI), then the owner set by `PLib.Entities.Spawn`.
+* `PLibInit` and `PLibRemove` run on both realms.
+* `PLibScreen` attaches a web app to the entity ([Screens](./screens)).
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/examples/shop.md
+description: >-
+  Example: a Garry's Mod shop sold for DarkRP or Helix money, with items, a
+  server-validated request, a Preact web page and a native Derma fallback.
+---
+
+# Web shop with inventory
+
+A shop that sells items for the gamemode's money (DarkRP, Helix...), with a web page and a native fallback.
+
+```lua
+-- lua/p_lib_addons/market.lua
+return {
+    id = "market",
+    version = "1.0.0",
+    prefix = "mkt",
+    requires = { p_lib = "^1.0" },
+    uses = { "ui", "web", "items", "integrations" },
+    root = "market/",
+    files = { "sh_market.lua", "sv_market.lua", "web/*", "cl_market.lua" },
+}
+```
+
+## Shared: items, prices, the request
+
+```lua
+-- lua/market/sh_market.lua
+local A = PLib.Get("market")
+
+A.Config.Define("prices", {
+    category = "shop", type = "map",
+    keys = { type = "string", maxLength = 32, pattern = "^[%w_]+$" },
+    of = { type = "int", min = 0, max = 1000000 },
+    maxItems = 64, default = { bread = 5, medkit = 40 }, replicated = true,
+})
+
+A.Items.Register("bread", { name = "market.items.bread", icon = "heart", stack = 10, weight = 0.3,
+    Use = function(ply) ply:SetHealth(math.min(ply:GetMaxHealth(), ply:Health() + 5)) end })
+A.Items.Register("medkit", { name = "market.items.medkit", icon = "medkit", stack = 3, weight = 2,
+    Use = function(ply) ply:SetHealth(ply:GetMaxHealth()) end })
+
+A.Net.RegisterRequest("buy", {
+    privilege = "use",
+    rate = { 5, 2 },
+    fields = { { "item", "str", 32 }, { "count", "u8", { min = 1, max = 20 } } },
+    reply = { { "balance", "i32" } },
+})
+A.Perm.Register("use", "user", "Buy in the market")
+```
+
+## Server: the server decides
+
+```lua
+-- lua/market/sv_market.lua
+local A = PLib.Get("market")
+local Items = PLib.Items
+
+Items.EnablePlayerInventories()
+
+A.Net.Answer("buy", function(ply, data)
+    local price = A.Config.Get("prices")[data.item]
+    local id = A.Items.Id(data.item)
+    if not price or not Items.Get(id) then return false, "market.errors.unknown" end
+    local inv = Items.Of(ply)
+    if not inv then return false, "p_lib.items.not_ready" end
+    local economy = PLib.Capability("economy", ply, "Add")
+    if not economy then return false, "market.errors.no_economy" end
+    local cost = price * data.count
+    if economy.Get(ply) < cost then return false, "market.errors.no_money" end
+    if inv:Room(id) < data.count then return false, "market.errors.no_room" end
+    economy.Add(ply, -cost)
+    inv:Add(id, data.count)
+    return true, { balance = economy.Get(ply) }
+end)
+```
+
+## Client: web page, native fallback
+
+```lua
+-- lua/market/cl_market.lua
+local A = PLib.Get("market")
+local Web, Items = PLib.Web, PLib.Items
+
+Web.RegisterApp("market.shop", { namespaces = { "market" } })
+
+local function catalog()
+    local out = {}
+    for item, price in pairs(A.Config.Get("prices")) do
+        out[#out + 1] = { id = item, name = Items.Name(A.Items.Id(item), { n = 1 }), price = PLib.Format.Money(price) }
+    end
+    return out
+end
+
+local function nativeShop(parent)
+    local list = vgui.Create("PLib.Table", parent)
+    list:Dock(FILL)
+    list:SetColumns({ { key = "name", label = A.L("shop.item") }, { key = "price", label = A.L("shop.price") } })
+    list:SetRows(catalog())
+    list.OnRowClick = function(_, row) A.Net.RequestAsync("buy", { item = row.id, count = 1 }) end
+    return list
+end
+
+A.Commands.Add("open", {
+    realm = "client",
+    privilege = "use",
+    help = "commands.open",
+    run = function()
+        Web.Window("market.shop", {
+            title = A.L("shop.title"),
+            icon = "money",
+            state = PLib.Serialize.Object({ catalog = catalog() }),
+            handlers = {
+                buy = {
+                    schema = { type = "struct", fields = { item = { type = "string", maxLength = 32, pattern = "^[%w_]+$" }, count = { type = "int", min = 1, max = 20 } } },
+                    fn = function(_, data)
+                        return A.Net.RequestAsync("buy", data):Then(function(r) return { money = PLib.Format.Money(r.balance) } end)
+                    end,
+                },
+            },
+            fallback = nativeShop,
+        })
+    end,
+})
+```
+
+## The page
+
+```jsx
+// market/web/shop/index.jsx  →  node web/build.mjs --app market/web/shop/index.jsx --id market.shop --out market/lua/market/web --name shop
+import { useState } from "preact/hooks";
+import { mount, useStore, useT, t, request, Card, Stack, Text, Button, Badge } from "@p_lib/web";
+
+const T = useT("market.shop");
+
+function Shop() {
+    const catalog = useStore("catalog", []);
+    const [money, setMoney] = useState(null);
+    const [error, setError] = useState(null);
+    const buy = (item) => request("buy", { item, count: 1 }).then((r) => { setMoney(r.money); setError(null); }, (e) => setError(t(e.message)));
+    return (
+        <Stack gap={3} pad={4}>
+            {money && <Badge tone="success">{money}</Badge>}
+            {error && <Text tone="danger">{error}</Text>}
+            {catalog.map((it) => (
+                <Card key={it.id} title={it.name} actions={<Button size="sm" icon="plus" onClick={() => buy(it.id)}>{T("buy")}</Button>}>
+                    <Text tone="muted">{it.price}</Text>
+                </Card>
+            ))}
+        </Stack>
+    );
+}
+
+mount(Shop);
+```
+
+The error keys returned by the server (`market.errors.no_money`) are translated in the page with `t()`, in the player's language.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/api/web.md
+description: >-
+  p_lib web UI API: Lua views and handlers, and the @p_lib/web Preact runtime
+  with store, bridge, translations and components for GMod Chromium.
+---
+
+# Web UI
+
+Loaded with `uses = { "web" }`. Guide: [Web UI](/guide/web-ui).
+
+## Lua (client)
+
+| Function | |
+|---|---|
+| `Web.RegisterApp(id, { bundle, namespaces })` | declare an app ; `bundle` defaults to `id`, `namespaces` lists the phrase namespaces sent to the page |
+| `Web.Open(id, opts)` → view | `parent`, `dock`, `w h x y`, `state`, `handlers`, `namespaces`, `onReady(view)`, `onClose(view)`, `fallback(parent, view)`, `burst`, `rate` |
+| `Web.Window(id, opts)` → view, frame | same in a `PLib.Frame` ; `title`, `icon`, `size`, `rememberKey` |
+| `Web.Supported()` → `ok, reason` | `disabled`, `player`, `awesomium`, `missing`, `runtime` |
+| `Web.RegisterPortal(kind, { check(item), create(parent), apply(panel, props, w, h) })` | new native portal type |
+| `Web.Prewarm()` | fill the page pool (`p_lib.webPool`) |
+| `Web.RefreshTokens()`, `Web.RefreshPhrases()` | done for you on theme, scale and language changes |
+| `Web.AddChunk(id, index, count, hash, text)`, `Web.Bundle(id)`, `Web.HasBundle(id)` | generated bundle files |
+| `Web.MAX_PAGE` | 1400 KB |
+
+### View
+
+| Method | |
+|---|---|
+| `view:Handle(type, schema, fn(view, data))` | accept a message type ; return a value or a promise to answer `request()` |
+| `view:Set(path, value)`, `view:Patch({ [path] = value })` | update the page store (batched per frame) |
+| `view:Emit(event, data)` | event for `useEvent` / `on` |
+| `view:SetPaused(paused)` | pause CSS animations |
+| `view:IsReady()`, `view:Close()` | |
+| `view.panel`, `view.frame`, `view.fallback`, `view.reason`, `view.rejected` | |
+
+Messages from the page: JSON, 64 KB max, rate limited (`burst` 240, `rate` 120 per second by default), decoded with depth and size limits, type declared, schema checked. Rejections fire the hook `PLib.Web.OnRejected(view, reason)`.
+
+## JavaScript (`@p_lib/web`)
+
+### Bridge and state
+
+| API | |
+|---|---|
+| `mount(Component, props)` | render once Lua connected the page |
+| `request(type, data, timeout = 10000)` → promise | answered by a Lua handler ; rejects with the error key |
+| `send(type, data)` | fire and forget |
+| `on(event, fn)` → unsubscribe, `useEvent(event, fn)` | events from `view:Emit` |
+| `useRequest(type)` → `[run(data), { loading, error, data }]` | |
+| `store.get(path, fallback)`, `store.set`, `store.update(path, fn)`, `store.peek`, `store.signal(path)`, `useStore(path, fallback)` | reactive values (Preact signals) |
+| `env` | `app`, `view`, `lang`, `motion`, `paused`, `dev` |
+| `t(fullKey, args)`, `useT(namespace)`, `i18n.has(key)`, `i18n.language()`, `formatNumber(n, options)` | |
+| `report(error)` | send an error to the Lua console |
+
+### Components
+
+| Component | Props |
+|---|---|
+| `Button` | `variant` (`primary secondary ghost danger success`), `size` (`sm lg`), `icon`, `loading`, `disabled`, `onClick`, `title` |
+| `Stack` | `dir` (`col row`), `gap`, `align`, `justify`, `wrap`, `grow`, `pad` |
+| `Grid` | `min` (column width in rem), `gap` |
+| `Card` | `title`, `icon`, `actions`, `padded` |
+| `Text` | `tone` (`muted primary success warning danger info`), `size` (`xs sm md lg xl`), `weight` |
+| `Heading` | `level` |
+| `Badge` | `tone` |
+| `Icon` | `name`, `size` |
+| `Empty`, `Spinner`, `Progress` (`value max indeterminate tone`), `Tooltip` (`text`) | |
+| `Field`, `TextField` | `label hint error value onInput onEnter placeholder type maxLength icon multiline` |
+| `Toggle`, `Checkbox` | `checked onChange label disabled` |
+| `Slider` | `label value min max step onChange onCommit format` |
+| `Select` | `label options = [{ value, label, icon }] value onChange placeholder` |
+| `Tabs` | `tabs = [{ id, label, icon, badge }] value onChange` |
+| `Modal` | `open title onClose actions width` (Escape and outside click close it) |
+| `VirtualList` | `items rowHeight render(item, i) rowKey empty` |
+| `Table` | `columns = [{ key, label, width, align, sortable, render, value }] rows rowKey onRowClick selected empty initialSort` |
+| `Avatar`, `Model`, `SpawnIcon` | native portals: `steamid size round` / `model spin fov width height` / `model skin size` |
+| `Chart` | `kind` (`line area bar`), `series = [{ name, values, tone }]`, `labels`, `height`, `min`, `max`, `format` |
+| `Donut` | `slices = [{ label, value, tone }]`, `size`, `format` |
+| `Sparkline` | `values`, `tone`, `height` |
+| `CommandPalette` | `open items = [{ id, label, hint, icon, keywords }] onRun onClose placeholder` |
+
+Helpers: `cx(...)` (class names), `useDebounced(value, ms)`, `useHotkey("ctrl+k", fn)`, `fuzzy(query, text)`, `fuzzySearch(query, items, text, limit)`, `niceScale(lo, hi, ticks)`.
+
+The runtime also exposes `preact`, `preact/hooks` and `@preact/signals` to apps: import them normally, the build maps them to the shared copy.
+
+### CSS variables
+
+`--pl-bg --pl-surface --pl-surface-hover --pl-surface-active --pl-header --pl-primary --pl-primary-hover --pl-success --pl-warning --pl-danger --pl-info --pl-text --pl-text-muted --pl-text-on-accent --pl-border --pl-focus --pl-overlay --pl-shadow --pl-radius --pl-font-xs ... --pl-font-xxl --pl-scale`, generated from the player's native theme. `1rem` follows the UI scale.
+
+## Build
+
+`node web/build.mjs` builds the runtime and the registered apps ; `--only <name>`, `--check` (fails if bundles are stale), `--watch --serve <port>` (dev server), `--app <entry> --id <id> --out <lua folder> --name <prefix>` for any app.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/web-ui.md
+description: >-
+  HTML interfaces in Garry's Mod with p_lib: Preact apps on GMod's Chromium,
+  validated Lua bridge, strict CSP, native avatars and models in the page, dev
+  server.
+---
+
+# Web UI (HTML)
+
+Add `"web"` to `uses`. Web interfaces are Preact apps running in GMod's Chromium (version 86 on Windows, the default branch since December 2026). The p_lib runtime (Preact, signals, components, bridge) is shipped once by p_lib; your app bundle only contains your code.
+
+## When to use it
+
+Use HTML for rich screens: dashboards, shops, long forms, big tables. Keep HUDs, always-visible overlays and critical menus native: a page costs more per frame, and a player can disable web views (`p_lib_web_disable`). Never keep a full-screen page animating all the time.
+
+## An app
+
+```
+my_addon/web/shop/index.jsx    source (not shipped)
+my_addon/web/shop/style.css
+my_addon/web/shop/dev.js       fake data for the dev server (not shipped)
+```
+
+```jsx
+import { useState } from "preact/hooks";
+import { mount, useStore, useT, request, Card, Stack, Button, Text, Table } from "@p_lib/web";
+import "./style.css";
+
+const T = useT("my_addon.shop");
+
+function App() {
+    const items = useStore("items", []);
+    const money = useStore("money", 0);
+    const [busy, setBusy] = useState(null);
+    const buy = (id) => {
+        setBusy(id);
+        request("buy", { item: id }).finally(() => setBusy(null));
+    };
+    return (
+        <Stack gap={3} pad={4}>
+            <Text size="lg">{T("money", { n: money })}</Text>
+            <Card title={T("title")}>
+                {items.map((it) => (
+                    <Stack dir="row" gap={2} align="center" key={it.id}>
+                        <Text>{it.name}</Text>
+                        <Button size="sm" loading={busy === it.id} onClick={() => buy(it.id)}>{T("buy")}</Button>
+                    </Stack>
+                ))}
+            </Card>
+        </Stack>
+    );
+}
+
+mount(App);
+```
+
+## Building it
+
+`node web/build.mjs --app my_addon/web/shop/index.jsx --id my_addon.shop --out my_addon/lua/my_addon/web --name shop` turns the app into `cl_bundle_shop_*.lua` files (split under the 64 KB limit). List the folder in your manifest: `files = { ..., "web/*", "cl_shop.lua" }`. The build refuses `innerHTML`, `eval`, network access and APIs missing in Chromium 80 (the version of the 64-bit Linux and macOS clients; Windows uses 86), and the output targets Chromium 80.
+
+## Opening it (Lua, client)
+
+```lua
+PLib.Web.RegisterApp("my_addon.shop", { namespaces = { "my_addon" } })
+
+local view = PLib.Web.Window("my_addon.shop", {
+    title = A.L("shop.title"),
+    icon = "money",
+    size = { w = 0.5, h = 0.6, minW = 520, minH = 360 },
+    state = PLib.Serialize.Object({ items = catalog(), money = 0 }),
+    handlers = {
+        buy = {
+            schema = { type = "struct", fields = { item = { type = "string", maxLength = 32, pattern = "^[%w_]+$" } } },
+            fn = function(view, data) return A.Net.RequestAsync("buy", data) end,
+        },
+    },
+    fallback = function(parent, view) return buildNativeShop(parent) end,
+})
+
+view:Set("money", 120)            -- updates useStore("money") in the page
+view:Emit("flash", { text = "Sold!" })
+```
+
+* `Web.Open(id, opts)` creates the view inside any panel (`parent`, `dock`); `Web.Window` puts it in a p_lib frame.
+* Messages from the page are rejected unless declared with `handlers` (or `view:Handle`), schema-checked, size-limited and rate limited.
+* A handler may return a value or a `PLib.Async` promise: it answers the page's `request()`.
+* Lua → page updates are batched into one call per frame; several `Set` on the same path keep only the last value.
+* `fallback(parent, view)` builds a native version when web views are off or unavailable (`view.reason`: `disabled`, `player`, `awesomium`, `missing`, `runtime`, `bundle`, `size`).
+
+## In the page
+
+| API | Use |
+|---|---|
+| `useStore(path, fallback)`, `store` | values sent by Lua with `view:Set`, reactive |
+| `request(type, data)` → promise, `send(type, data)` | call a Lua handler |
+| `useEvent(name, fn)`, `on(name, fn)` | events sent with `view:Emit` |
+| `t(key, args)`, `useT(namespace)` | phrases of the namespaces you registered, plurals included |
+| `useRequest(type)` | `[run, { loading, error, data }]` |
+| components | `Button Card Stack Grid Text Heading Badge Empty Progress Spinner Tooltip Icon Field TextField Toggle Checkbox Slider Select Tabs Modal VirtualList Table Avatar Model SpawnIcon Chart Donut Sparkline CommandPalette` |
+
+Styles use the `--pl-*` CSS variables generated from the active native theme, and `1rem` follows the UI scale: both kits look and size the same, and the page repaints when the player changes theme or language.
+
+## Native things inside a page
+
+`<Avatar steamid={...} />`, `<Model model="models/..." />` and `<SpawnIcon model="..." />` reserve a rectangle in the page; p_lib places a real native panel over it and moves it when the page scrolls.
+
+## Security
+
+* Content Security Policy: no network, no external scripts, images only from the game files and the hosts in `p_lib.webImageHosts`.
+* The runtime removes `dangerouslySetInnerHTML`, `javascript:` URLs and string event handlers from every element; text is always escaped.
+* Navigation away from the page is blocked; `SetAllowLua` stays off.
+* The page only asks: the server checks everything again.
+
+## Dev server
+
+`node web/build.mjs --watch --serve 5173` serves your app at `http://localhost:5173/?app=shop` with live reload, real phrases, the p_lib icons and fonts, and the fake data of your `dev.js` (`devHandlers.buy = (data) => ...`, `store.set(...)`). In game, with `developer 1`, `p_lib_web_dev http://localhost:5173/` loads the app from the dev server instead of the bundle.
+
+## Limits
+
+A page is passed to Chromium in a URL: pages above 1400 KB never load (`size` fallback). Send large data with `view:Set` after opening, not inside the bundle.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide.md
+description: >-
+  p_lib is an open-source Lua library for Garry's Mod (GMod) addons: loader,
+  secure networking, settings, translations, storage, gameplay tools, native and
+  HTML UI kits.
+---
+
+# What is p_lib
+
+p_lib is a library for Garry's Mod addons. Every addon ends up rewriting the same plumbing: loading files in the right order, network messages that cheaters cannot abuse, settings that are saved and sent to players, translations, permissions, a database layer, console commands. p_lib does that once, tested, and gives each addon a ready-made **context** where everything is already prefixed with the addon's name.
+
+On top of that plumbing it brings:
+
+* a **toolkit** of pure functions (math and easings, vectors, geometry, colors, formats, durations, data structures, promises, fuzzy search, seeded random, progression curves), tested outside the game;
+* **world and gameplay tools**: traces, spatial queries, zones, per-player state with visibility rules, rebindable keys and hold-to-interact, a synced clock, 3D2D labels and markers, camera paths, effects;
+* a **native UI kit** (Derma) and an **HTML UI kit** (Preact on GMod's Chromium) that share one theme, one scale and one set of icons;
+* optional **packs**: items and inventories, integrations with gamemodes and addons (DarkRP, Helix, vehicles, admin mods), weapon and entity bases, web screens on entities, outgoing HTTP.
+
+## How it works in one picture
+
+```
+your_addon/
+├─ lua/p_lib_addons/your_addon.lua   manifest: files, dependencies, modules used
+└─ lua/your_addon/                   your code, realm from the file prefix (sh_, sv_, cl_)
+```
+
+p_lib finds every manifest, sorts the addons by dependency, loads only the modules they ask for, then loads each addon with a context:
+
+```lua
+local A = PLib.Get("your_addon")
+
+A.Config.Define("price", { type = "int", default = 50, min = 0, max = 10000, replicated = true })
+A.Net.Register("buy", { dir = "toServer", privilege = "use", rate = { 3, 1 }, fields = { { "item", "str", 32 } } })
+A.Commands.Add("give", { privilege = "admin", args = { { "target", "player" } }, run = function(ctx, args) ... end })
+print(A.L("shop.title"))
+```
+
+## The model addon
+
+The repository contains **p\_lib Lab**, an addon that uses every part of the library, runs every test suite in game and shows every component. When in doubt, look at how the lab does it: [`p_lib_lab/`](https://github.com/PatocheOnGit/p_lib/tree/main/p_lib_lab).
+
+::: info Not the same PLib
+p_lib by PatocheOnGit is not related to [PLib by Pika Software](https://github.com/Pika-Software/plib), an older Garry's Mod library archived in 2023.
+:::
+
+## Next steps
+
+* Running a server: [Install](./install).
+* Writing an addon: [Your first addon](./first-addon), then [Core concepts](./concepts).
+* Looking for a function: [API reference](/api/).
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/api/world.md
+description: >-
+  p_lib world API for Garry's Mod: traces, spatial queries, zones, entities,
+  player state, AFK and cooldowns, input, clock, chat, audio, 3D2D, camera,
+  effects.
+---
+
+# World
+
+Loaded with `uses = { "world" }`.
+
+## PLib.Trace
+
+| Function | Realm | |
+|---|---|---|
+| `Line(start, endpos, filter, mask)`, `Hull(start, endpos, mins, maxs, filter, mask)` | sh | reused result table |
+| `Eye(ply, distance, filter, mask)` | sh | what the player aims at |
+| `LineOfSight(from, to, filter, mask)` | sh | `true` if nothing blocks |
+| `Ground(pos, maxDrop, filter)`, `Ceiling(pos, maxUp, filter)` | sh | |
+| `IsFree(pos, mins, maxs, filter)` | sh | room for a hull |
+| `FindFreeSpot(origin, { radius, step, mins, maxs, filter, maxDrop, lineOfSight })` | sh | nearest free position |
+| `NavPoint(origin, radius)` | sv | random point on the navmesh |
+
+## PLib.Spatial
+
+`Grid(cellSize)` → `grid:Insert(item, x, y, z)`, `Update`, `Remove`, `Query(x, y, z, radius, out)`, `Count()` ; `PlayersInRadius(pos, radius, filter)`, `PlayersInCone(origin, direction, degrees, maxDistance, filter)`, `Nearest(pos, list, n)`, `InBox(mins, maxs, classPattern)`, `Recipients(pos, radius)` ; server `PVS(pos)`.
+
+## PLib.Zones
+
+| Function | |
+|---|---|
+| `Define(id, shape, { track, data })` | `shape`: `{ type = "box", min, max }`, `{ type = "sphere", center, radius }`, `{ type = "prism", points = { x1, y1, x2, y2, ... }, zMin, zMax }` |
+| `Remove(id)`, `Get(id)` | |
+| `Contains(zone, pos)`, `At(pos)` | |
+| `Inside(ply)`, `IsInside(ply, id)`, `PlayersIn(id)` | |
+| `On("enter"/"leave", owner, fn(ply, zone))` | `zone.id`, `zone.data` |
+| `Check(ply)` | force a check |
+
+## PLib.Entities
+
+`Set(ent, key, value)`, `Get(ent, key)` (server-side metadata, never networked), `Owner(ent)`, `Count(owner, tag)` ; server `Spawn(class, { pos, ang, model, owner, tag, limit, lifetime, freeze, undo, undoName })` → `ent` or `nil, reason`, `Lifetime(ent, seconds)`, `RemoveTagged(tag, owner)`.
+
+## PLib.State
+
+| Function | Realm | |
+|---|---|---|
+| `Define(key, def)` | sh | schema + `default`, `visibility` (`self all privilege nearby none`), `privilege`, `radius` |
+| `Get(ply, key)` | sh | value or default |
+| `Set(ply, key, value)` | sv | validated, batched every 50 ms |
+| `CanSee(viewer, owner, key)`, `Recipients(owner, key)` | sv | |
+| `SendSnapshot(viewer)`, `ScanNearby()` | sv | |
+
+Hook: `PLib.State.OnChanged(ply, key, value, before)` on both realms.
+
+## PLib.Players
+
+`Find(text, actor)` ; server `Cooldown(ply, key, seconds)` (`true`, or `false, remaining`), `ResetCooldown(ply, key)`, `SessionTime(ply)`, `IsAFK(ply)`, `Touch(ply)` ; state `p_lib.afk`, hook `PLib.Players.OnAFK(ply, afk)`.
+
+## PLib.Input
+
+| Function | Realm | |
+|---|---|---|
+| `Action(id, { default = KEY_X, label, help })` | sh | rebindable key, read by the server through userinfo |
+| `KeyFor(ply, id)`, `IsDown(ply, id)`, `KeyName(id)` | sh | |
+| `On("press"/"release", owner, fn(ply, id))` | sh | |
+| `SetKey(id, button)`, `Conflict(id)`, `HoldProgress()` | cl | |
+| `StartHold(ply, { action, duration, target, maxDistance, cancelOnMove, cancelOnDamage, onComplete, onCancel, ns, label })`, `CancelHold(ply, reason)` | sv | |
+
+Hook `PLib.Input.DrawHold` replaces the progress bar.
+
+## PLib.Clock
+
+`ParseHHMM(text)`, `NextDaily(hhmm, now)`, `Remaining(id)`, `ServerTime()` ; server `StartCountdown(id, seconds, recipients, ns, label)`, `StopCountdown(id, recipients)`, `Daily(id, "HH:MM", fn)`, `CancelDaily(id)` ; client `Sync(samples)` (clock offset measured by requests).
+
+## PLib.Chat
+
+`Parse(template, args)` → segments ; server `Send(recipients, ns, key, args)`, `Broadcast(ns, key, args)` ; client `Show(ns, key, args)`, hook `PLib.Chat.Show`. Markers: `[c=primary]...[/c]`, `[c=#RRGGBB]...[/c]`.
+
+## PLib.Audio
+
+`IsValidPath(path)`, `IsAllowedURL(url)` ; server `PlayFor(recipients, path, opts)` ; client `Play(path, opts)`, `Play3D(path, pos, opts)`, `Loop(id, path, ent, opts)`, `StopLoop(id, fade)`, `Stream(url, opts, callback)` (hosts in `p_lib.audioDomains`). Volume preferences `p_lib_volume_ui`, `p_lib_volume_effects`, `p_lib_volume_music`.
+
+## PLib.Diag
+
+`NetReport(limit)`, `ProfileHooks(seconds, callback)` ; commands `p_lib profile [seconds]`, `p_lib netstats` ; client errors reported to the server console when `p_lib.clientDiagnostics`.
+
+## PLib.World3D (client)
+
+`Label(id, { ent or pos, offset, text (string or function), color, scale, maxDistance, occlude })`, `RemoveLabel(id)`, `Marker(id, { ent or pos, label, color, arrow, maxDistance })`, `RemoveMarker(id)` ; helpers `EdgePoint(x, y, visible, w, h, margin)`, `FadeAlpha(distance, maxDistance, fadeStart)`.
+
+## PLib.Camera (client)
+
+`Play({ points, duration, target, ease, fov, onDone })`, `Orbit(target, { radius, height, segments, duration, ease, onDone })`, `Stop()`, `IsPlaying()`, `Shake(amplitude, frequency, duration, radius)` ; shared `FindShot(target, opts)`, `OrbitPoints(center, radius, height, count)`.
+
+## PLib.Effects (client)
+
+`Material(name, shader, params)`, `Additive(name, texture)`, `Burst(pos, spec)`, `Flash(color, duration)`, `Vignette(color, duration, size)`.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/world.md
+description: >-
+  Garry's Mod gameplay tools in p_lib: traces, zones, per-player state with
+  visibility (replaces NWVars), rebindable keys, hold-to-interact, synced clock,
+  3D2D, camera.
+---
+
+# World and gameplay
+
+Add `"world"` to `uses`.
+
+## Traces and spatial queries
+
+```lua
+local tr = PLib.Trace.Eye(ply, 256)                             -- what the player looks at
+local spot = PLib.Trace.FindFreeSpot(ply:GetPos(), { filter = ply, radius = 128 })
+local near = PLib.Spatial.PlayersInRadius(pos, 300)
+local seen = PLib.Spatial.PlayersInCone(ply:EyePos(), ply:GetAimVector(), 30, 1000)
+```
+
+Results of `Trace.Line` and `Trace.Hull` are reused tables: copy what you keep.
+
+## Zones
+
+```lua
+PLib.Zones.Define("spawn", { type = "box", min = Vector(-200, -200, 0), max = Vector(200, 200, 200) })
+PLib.Zones.Define("fountain", { type = "sphere", center = Vector(0, 0, 0), radius = 150 })
+PLib.Zones.Define("park", { type = "prism", points = { 0, 0, 500, 0, 500, 500 }, zMin = 0, zMax = 300 })
+
+PLib.Zones.On("enter", "my_addon", function(ply, zone) A.Notify(ply, "zone.enter", { zone = zone.id }) end)
+PLib.Zones.On("leave", "my_addon", function(ply, zone) end)
+```
+
+Players are checked a few at a time (`p_lib.zoneInterval`); nothing runs while no zone exists.
+
+## Player state with visibility
+
+The replacement for NWVars: values are sent only to the players allowed to see them.
+
+```lua
+PLib.State.Define("my_addon.level", { type = "int", default = 1, visibility = "all" })
+PLib.State.Define("my_addon.money", { type = "int", default = 0, visibility = "self" })
+PLib.State.Define("my_addon.report", { type = "string", maxLength = 64, default = "", visibility = "privilege", privilege = "my_addon.staff" })
+PLib.State.Define("my_addon.emote", { type = "string", maxLength = 24, default = "", visibility = "nearby", radius = 400 })
+
+PLib.State.Set(ply, "my_addon.level", 5)          -- server
+PLib.State.Get(ply, "my_addon.level")             -- both realms
+hook.Add("PLib.State.OnChanged", "my_addon", function(ply, key, value, before) end)
+```
+
+| Visibility | Who receives it |
+|---|---|
+| `self` | the player only |
+| `all` | everyone |
+| `privilege` | players with the privilege (not the owner unless they have it) |
+| `nearby` | the owner and players within `radius`; erased when they move away |
+| `none` | nobody: server only |
+
+## Input
+
+```lua
+PLib.Input.Action("my_addon.interact", { default = KEY_G, label = "my_addon.keys.interact" })
+
+PLib.Input.On("press", "my_addon", function(ply, id)
+    if id ~= "my_addon.interact" then return end
+    PLib.Input.StartHold(ply, {
+        action = id, duration = 2, target = ent, maxDistance = 128,
+        ns = "my_addon", label = "hold.opening",
+        onComplete = function(p) openCrate(p, ent) end,
+        onCancel = function(p, reason) end,
+    })
+end)
+```
+
+Players rebind the key in the hub; the server reads it through userinfo. Holds are cancelled when the player moves away, looks away or takes damage.
+
+## Clock, chat, audio
+
+```lua
+PLib.Clock.StartCountdown("round", 300, nil, "my_addon", "round.time_left")   -- synced on every client
+PLib.Clock.Daily("restart_warning", "05:55", function() end)
+PLib.Chat.Send(ply, "my_addon", "chat.welcome", { name = ply:Nick() })         -- "[c=primary]{name}[/c] joined"
+PLib.Audio.PlayFor(ply, "buttons/blip1.wav")
+```
+
+Chat phrases use `[c=primary]...[/c]` or `[c=#RRGGBB]...[/c]` markers; arguments cannot inject colors.
+
+## 3D2D, camera, effects (client)
+
+```lua
+PLib.World3D.Label("crate_" .. ent:EntIndex(), { ent = ent, text = "Crate", offset = Vector(0, 0, 40) })
+PLib.World3D.Marker("objective", { pos = pos, label = "Objective", arrow = true })
+PLib.Camera.Orbit(ent, { duration = 6 })
+PLib.Effects.Vignette(Color(255, 0, 0), 1)
+```
+
+## Entities and players
+
+`PLib.Entities.Spawn(class, { pos, ang, model, owner, tag, limit, lifetime, freeze })` spawns with an owner, a per-owner limit, a lifetime and an undo entry. `PLib.Players.Cooldown(ply, "use_crate", 30)` returns `false` while the cooldown runs; `PLib.Players.IsAFK(ply)` follows `p_lib.afkSeconds`.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/guide/first-addon.md
+description: >-
+  Step-by-step tutorial: build your first Garry's Mod addon with p_lib, with a
+  manifest, translations, a setting, a console command, a network request and a
+  window.
+---
+
+# Your first addon
+
+We build `greeter`: a setting, a translated message, a console command, a network request and a small window. About 60 lines.
+
+## 1. Files
+
+```
+greeter/
+├─ addon.json
+├─ lua/p_lib_addons/greeter.lua
+└─ lua/greeter/
+   ├─ lang/en.lua
+   ├─ lang/fr.lua
+   ├─ sh_greeter.lua
+   ├─ sv_greeter.lua
+   └─ cl_greeter.lua
+```
+
+The prefix of a file decides where it runs: `sv_` on the server, `cl_` on clients (p_lib sends it), `sh_` on both. Language files are loaded automatically.
+
+## 2. Manifest
+
+```lua
+-- lua/p_lib_addons/greeter.lua
+return {
+    id = "greeter",
+    name = "Greeter",
+    version = "1.0.0",
+    prefix = "greet",                -- network messages greet.*, convars greet_*, tables greet_*
+    requires = { p_lib = "^1.0" },
+    uses = { "ui" },                 -- we want the native UI kit
+    root = "greeter/",
+    files = { "sh_greeter.lua", "sv_greeter.lua", "cl_greeter.lua" },
+}
+```
+
+## 3. Translations
+
+```lua
+-- lua/greeter/lang/en.lua
+return {
+    welcome = "Welcome {name}, {n} players are online",
+    stats = { one = "You have been greeted {n} time", other = "You have been greeted {n} times" },
+    title = "Greeter",
+    config = { message = "Show the welcome message" },
+    commands = { stats = "Show how many times you were greeted" },
+}
+```
+
+```lua
+-- lua/greeter/lang/fr.lua
+return {
+    welcome = "Bienvenue {name}, {n} joueurs sont en ligne",
+    stats = { one = "Tu as été accueilli {n} fois", other = "Tu as été accueilli {n} fois" },
+    title = "Accueil",
+    config = { message = "Afficher le message d'accueil" },
+    commands = { stats = "Voir combien de fois tu as été accueilli" },
+}
+```
+
+## 4. Shared code
+
+```lua
+-- lua/greeter/sh_greeter.lua
+local A = PLib.Get("greeter")
+
+A.Config.Define("message", { category = "general", type = "bool", default = true, replicated = true })
+A.Perm.Register("use", "user", "Use the greeter")
+
+A.Net.RegisterRequest("stats", {
+    privilege = "use",
+    rate = { 3, 1 },
+    reply = { { "count", "u16" } },
+})
+```
+
+## 5. Server
+
+```lua
+-- lua/greeter/sv_greeter.lua
+local A = PLib.Get("greeter")
+
+A.Storage.Define("visits", {
+    columns = { { "steamid", "text", primary = true, size = 20 }, { "count", "integer", default = 0 } },
+})
+
+local counts = {}
+
+A.OnPlayerReady(function(ply)
+    local sid = ply:SteamID64()
+    A.Storage.First("visits", { steamid = sid }, function(row)
+        counts[sid] = (row and row.count or 0) + 1
+        A.Storage.Upsert("visits", { steamid = sid, count = counts[sid] }, { "steamid" })
+        if A.Config.Get("message") then
+            A.Notify(ply, "welcome", { name = ply:Nick(), n = player.GetCount() }, PLib.NOTIFY_SUCCESS)
+        end
+    end)
+end)
+
+A.Net.Answer("stats", function(ply)
+    return true, { count = counts[ply:SteamID64()] or 0 }
+end)
+```
+
+The player only receives a key and arguments; the text is translated on their side, in their language.
+
+## 6. Client
+
+```lua
+-- lua/greeter/cl_greeter.lua
+local A = PLib.Get("greeter")
+local UI = PLib.UI
+
+local function open(count)
+    local frame = UI.Frame(A.L("title"), { w = 0.25, h = 0.2, minW = 320, minH = 160 })
+    UI.Label(frame:GetBody(), A.L("stats", { n = count }), "lg"):Dock(TOP)
+    frame:Open()
+end
+
+A.Commands.Add("stats", {
+    realm = "client",
+    privilege = "use",
+    help = "commands.stats",
+    run = function()
+        A.Net.RequestAsync("stats"):Then(function(reply) open(reply.count) end)
+    end,
+})
+```
+
+Type `greeter stats` in the console. The request is rate limited and checked against the `greeter.use` privilege before it reaches `Answer`.
+
+## 7. What you got for free
+
+* `greeter.message` appears in the settings hub (`p_lib menu`) for superadmins, with its translated label.
+* `greeter help` lists the commands with their translated help.
+* A player who floods `greet.stats` is cut off and counted (`p_lib netstats`).
+* If p_lib is missing or too old, the addon does not load and the reason is printed.
+
+## 8. Autocompletion in VS Code
+
+With the Lua Language Server extension (`sumneko.lua`), add p_lib's definitions to your addon's `.luarc.json`:
+
+```json
+{ "workspace.library": ["path/to/p_lib/luals/library"] }
+```
+
+The `luals` folder is in the [repository](https://github.com/PatocheOnGit/p_lib/tree/main/luals). You get autocompletion, documentation and type checks for `PLib.*` and for the context `A.*`: `A.Confg` or `A.Config.Define(42, ...)` are underlined.
+
+Continue with [Core concepts](./concepts), or read the [Lab](https://github.com/PatocheOnGit/p_lib/tree/main/p_lib_lab) for a complete addon.
+
+---
+
+---
+url: https://patocheongit.github.io/p_lib/examples/zone-hud.md
+description: >-
+  Example: a Garry's Mod capture zone with per-player points and a HUD drawn
+  only while the player is inside, using p_lib zones and player state.
+---
+
+# Zone with a HUD
+
+A capture zone: players inside earn points; each player sees their own score, drawn only while they are inside.
+
+```lua
+-- manifest: uses = { "ui", "world" }, files = { "sh_capture.lua", "sv_capture.lua", "cl_capture.lua" }
+```
+
+```lua
+-- lua/capture/sh_capture.lua
+PLib.State.Define("capture.points", { type = "int", min = 0, max = 1000000, default = 0, visibility = "self" })
+PLib.State.Define("capture.inside", { type = "bool", default = false, visibility = "self" })
+```
+
+```lua
+-- lua/capture/sv_capture.lua
+local A = PLib.Get("capture")
+local State, Zones = PLib.State, PLib.Zones
+
+A.Config.Define("center", { category = "zone", type = "vector", default = Vector(0, 0, 0) })
+A.Config.Define("radius", { category = "zone", type = "int", default = 300, min = 50, max = 4000 })
+
+local function define()
+    Zones.Define("capture.point", { type = "sphere", center = A.Config.Get("center"), radius = A.Config.Get("radius") })
+end
+hook.Add("PLib.Ready", "capture", define)
+A.Config.OnChanged("center", "capture", define)
+A.Config.OnChanged("radius", "capture", define)
+
+Zones.On("enter", "capture", function(ply, zone) if zone.id == "capture.point" then State.Set(ply, "capture.inside", true) end end)
+Zones.On("leave", "capture", function(ply, zone) if zone.id == "capture.point" then State.Set(ply, "capture.inside", false) end end)
+
+timer.Create("capture.score", 1, 0, function()
+    for _, ply in ipairs(Zones.PlayersIn("capture.point")) do
+        State.Set(ply, "capture.points", State.Get(ply, "capture.points") + 1)
+    end
+end)
+```
+
+```lua
+-- lua/capture/cl_capture.lua
+local A = PLib.Get("capture")
+local UI = PLib.UI
+local S, Draw, Theme, Fonts = UI.S, UI.Draw, UI.Theme, UI.Fonts
+
+local function paint()
+    local ply = LocalPlayer()
+    local text = A.L("hud.points", { n = PLib.State.Get(ply, "capture.points") })
+    local font = Fonts.Get("lg", "semibold")
+    local w = Draw.TextSize(text, font) + S(24)
+    Draw.Box(ScrW() / 2 - w / 2, S(20), w, S(40), Theme.Color("surface"), S(8))
+    Draw.Text(text, font, ScrW() / 2, S(40), Theme.Color("text"), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+end
+
+-- The HUD hook exists only while the player is inside: nothing runs the rest of the time.
+hook.Add("PLib.State.OnChanged", "capture", function(ply, key, value)
+    if ply ~= LocalPlayer() or key ~= "capture.inside" then return end
+    if value then hook.Add("HUDPaint", "capture", paint) else hook.Remove("HUDPaint", "capture") end
+end)
+```
+
+```lua
+-- lua/capture/lang/en.lua
+return { hud = { points = { one = "{n} point", other = "{n} points" } } }
+```
+
+Other players never receive your score (`visibility = "self"`); switch to `"all"` for a scoreboard, or `"nearby"` with a `radius` to show it to players around you.
