@@ -18,6 +18,7 @@ Vec.__tostring = function(a) return string.format("%g %g %g", a.x, a.y, a.z) end
 
 function Vec:SetUnpacked(x, y, z) self.x, self.y, self.z = x, y, z end
 function Vec:Unpack() return self.x, self.y, self.z end
+function Vec:Dot(o) return self.x * o.x + self.y * o.y + self.z * o.z end
 function Vec:Length() return math.sqrt(self.x * self.x + self.y * self.y + self.z * self.z) end
 function Vec:Distance(o) return (self - o):Length() end
 function Vec:DistToSqr(o)

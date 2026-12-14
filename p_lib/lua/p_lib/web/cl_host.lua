@@ -117,7 +117,9 @@ end
 function Web.Flush()
     local pending = false
     for view in pairs(Web.active) do
-        if view.ready and #view.outbox > 0 and IsValid(view.panel) then
+        if not IsValid(view.panel) then
+            view:Close()
+        elseif view.ready and #view.outbox > 0 then
             local batch = view.outbox
             view.outbox = {}
             view.sets = {}
@@ -381,25 +383,29 @@ function Web.Open(appId, opts)
             panel:SetHTML(page)
         end
     end
+    -- the panel often goes away with its parent frame, nobody calls Close then
+    local onRemove = panel.OnRemove
+    panel.OnRemove = function(self, ...)
+        if self.plibView == view then view:Close(true) end
+        if onRemove then return onRemove(self, ...) end
+    end
+    panel.plibView = view
     if opts.parent then panel:Dock(opts.dock or FILL) end
     if opts.w then panel:SetSize(opts.w, opts.h) end
     if opts.x then panel:SetPos(opts.x, opts.y) end
     return view
 end
 
-function View:Close()
+function View:Close(removing)
+    if self.closed then return end
     if not Web.active[self] and not self.fallback then return end
+    self.closed = true
     Web.active[self] = nil
     if Web.ClearPortals then Web.ClearPortals(self) end
     local panel = self.panel
     self.panel = nil
     if self.onClose then Util.Protect("web view close callback", self.onClose, self) end
-    if not IsValid(panel) then return end
-    if self.fallback then
-        panel:Remove()
-        return
-    end
-    panel:Remove()
+    if not removing and IsValid(panel) then panel:Remove() end
 end
 
 hook.Add("PLib.Ready", "PLib.Web.Prewarm", function()

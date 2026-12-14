@@ -9,7 +9,14 @@ local NS = { max = 32, pattern = "^[%a][%w_]*$" }
 
 Net.Register("p_lib.hello", { dir = "toServer", rate = { 2, 0.2 } })
 Net.Register("p_lib.perms", { dir = "toClient", fields = { { "list", "list", { of = "str", max = 1024, item = 96 } } } })
-Net.Register("p_lib.config", { dir = "toClient", fields = { { "values", "json" }, { "all", "bool" } } })
+local CHUNK = 48000
+
+Net.Register("p_lib.config", {
+    dir = "toClient",
+    fields = { { "kind", "u8" }, { "packed", "bool" }, { "more", "bool" }, { "chunk", "data", CHUNK } },
+})
+
+Sync.SNAPSHOT, Sync.FULL, Sync.PATCH = 0, 1, 2
 Net.Register("p_lib.notify", { dir = "toClient", fields = { { "ns", "str", NS }, { "key", "str", 96 }, { "args", "json" }, { "kind", "u8" } } })
 Net.Register("p_lib.config.open", { dir = "toServer", rate = { 3, 0.5 } })
 Net.Register("p_lib.config.set", {
@@ -51,24 +58,54 @@ if SERVER then
         return set
     end
 
+    -- net messages cap at 64 KB and a single list setting can be bigger
+    local function send(recipients, kind, payload)
+        local text = util.TableToJSON(payload) or "{}"
+        local packed = false
+        if #text > 4096 then
+            local compressed = util.Compress(text)
+            if compressed and #compressed < #text then text, packed = compressed, true end
+        end
+        local count = math.max(1, math.ceil(#text / CHUNK))
+        for i = 1, count do
+            local chunk = string.sub(text, (i - 1) * CHUNK + 1, i * CHUNK)
+            Net.Send("p_lib.config", { kind = kind, packed = packed, more = i < count, chunk = chunk }, recipients)
+        end
+    end
+
     function Sync.SendConfig(ply, all)
         if all then
             local editable = Sync.EditableNamespaces(ply)
-            Net.Send("p_lib.config", { values = Config.Snapshot(function(def) return editable[def.namespace] or def.replicated == true end), all = true }, ply)
+            local values, hidden = Config.Snapshot(function(def) return editable[def.namespace] or def.replicated == true end, true)
+            send(ply, Sync.FULL, { values = values, hidden = hidden })
         else
-            Net.Send("p_lib.config", { values = Config.Snapshot(Config.Replicated), all = false }, ply)
+            send(ply, Sync.SNAPSHOT, { values = (Config.Snapshot(Config.Replicated, true)) })
         end
     end
 
     function Sync.BroadcastConfig(key)
         local def = Config.defs[key]
         if not def then return end
-        if def.replicated then
-            local ready = Sync.ReadyPlayers()
-            if #ready > 0 then Net.Send("p_lib.config", { values = Config.Snapshot(Config.Replicated), all = false }, ready) end
+        local recipients, added = {}, {}
+        local function add(ply)
+            if added[ply] then return end
+            added[ply] = true
+            recipients[#recipients + 1] = ply
+        end
+        if def.replicated and not def.withheld then
+            for _, ply in ipairs(Sync.ReadyPlayers()) do add(ply) end
         end
         for ply in pairs(Sync.editors) do
-            if IsValid(ply) and Perm.Has(ply, def.namespace .. ".config") then Sync.SendConfig(ply, true) end
+            if IsValid(ply) and Perm.Has(ply, def.namespace .. ".config") then add(ply) end
+        end
+        if #recipients == 0 then return end
+        local value = Config.stored[key]
+        if value == nil then
+            send(recipients, Sync.PATCH, { reset = { key } })
+        elseif def.withheld then
+            send(recipients, Sync.PATCH, { hidden = { key } })
+        else
+            send(recipients, Sync.PATCH, { values = { [key] = value } })
         end
     end
 
@@ -138,13 +175,31 @@ else
 
     Config.fullLoaded = false
 
+    local pieces = {}
+    local MAX_TEXT = 16 * 1024 * 1024
+    local function everything() return true end
+
     Net.Receive("p_lib.config", function(data)
-        if data.all then
-            Config.Apply(data.values, function() return true end)
+        local list = pieces[data.kind] or {}
+        pieces[data.kind] = list
+        list[#list + 1] = data.chunk
+        if data.more then return end
+        pieces[data.kind] = nil
+        local text = table.concat(list)
+        if data.packed then text = util.Decompress(text, MAX_TEXT) end
+        local payload = text and util.JSONToTable(text)
+        if type(payload) ~= "table" then return PLib.Log.Error("could not read the settings sent by the server") end
+        local values = type(payload.values) == "table" and payload.values or {}
+        local reset = type(payload.reset) == "table" and payload.reset or {}
+        local hidden = type(payload.hidden) == "table" and payload.hidden or {}
+        if data.kind == Sync.PATCH then
+            Config.Patch(values, reset, hidden)
+        elseif data.kind == Sync.FULL then
+            Config.Apply(values, everything, hidden)
             Config.fullLoaded = true
             Util.RunHook("PLib.Config.OnFullSnapshot")
         else
-            Config.Apply(data.values, Config.Replicated)
+            Config.Apply(values, Config.Replicated, hidden)
         end
     end)
 

@@ -1,4 +1,4 @@
-# p_lib API reference (1.2.2)
+# p_lib API reference (1.2.3)
 
 Everything lives under the `PLib` global. Addons should go through their context (`PLib.Get(id)`, see the [guide](guide.md)), which prefixes names, settings, network messages and tables for them.
 
@@ -43,7 +43,7 @@ Everything lives under the `PLib` global. Addons should go through their context
 | `PLib.Net` | `Register Receive Send SendToServer RegisterCodec AbuseCount` ; `RegisterRequest Answer Request RequestAsync` ; codecs include `player` (refusals travel in `<name>.fail`) ; `RegisterStream Stream StreamToServer ReceiveStream` |
 | `PLib.Sync` | server: `IsReady WhenReady ReadyPlayers` ; hook `PLib.PlayerReady` |
 | `PLib.Notify` | server `(recipients, ns, key, args, kind)` ; client `(ns, key, args, kind)`, hook `PLib.Notify.Show` to replace the display |
-| `PLib.Storage` | `Define Insert Upsert Select First Count Update Delete OnReady` ; drivers `sqlite` (default), `mysql` (MySQLOO), `memory` ; settings in `data/p_lib/database.json` ; missing columns are added |
+| `PLib.Storage` | `Define Insert Upsert Select First Count Update Delete Batch OnReady` ; drivers `sqlite` (default), `mysql` (MySQLOO), `memory` ; settings in `data/p_lib/database.json` ; missing columns are added |
 | `PLib.Commands` | `Root Add ChatAlias Run Parse FindPlayer ParseChat` ; arguments `player steamid int number string rest duration bool enum` |
 | `PLib.Scheduler` | `Run(id, fn(job), {budget, onDone, onError})` (`job:Check()` yields once the budget in ms is spent), `Cancel`, `IsRunning`, `Batch` |
 | `PLib.Capabilities` | `Provide(name, id, {priority, detect, Handles, ...})`, `Get`, `For(name, subject, method)`, `Has`, `List`, `Refresh` ; `PLib.Capability` = `For` |

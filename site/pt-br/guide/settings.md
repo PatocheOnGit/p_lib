@@ -18,7 +18,8 @@ A.Config.OnChanged("price", "my_addon.cache", function(value, before) rebuildPri
 ```
 
 - **O servidor é a fonte da verdade.** Os valores ficam salvos no banco e sobrevivem às reinicializações.
-- `replicated = true` envia o valor a todos os jogadores (só essas configurações); as não replicadas nunca saem do servidor.
+- `replicated = true` envia o valor a todos os jogadores; as outras configurações só vão para os jogadores que podem editá-las.
+- `secret = true` (senhas, tokens, webhooks): o valor nunca aparece nos logs nem é enviado aos jogadores, e o menu só permite substituí-lo. Configurações de texto cujo nome contém `password`, `token`, `secret`, `webhook` ou `apikey` também ficam ocultas nos logs.
 - Todo valor passa pelo seu schema: um valor inválido vindo de um comando, do menu ou de uma importação é recusado.
 - Prioridade: valor salvo no banco, depois `A.Config.Override(key, value)` no seu código, depois o padrão.
 - Os donos de servidor alteram as configurações no menu (`p_lib menu`) ou com `p_lib config my_addon.price 75`. É preciso o privilégio `my_addon.config`.

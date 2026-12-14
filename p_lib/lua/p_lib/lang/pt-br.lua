@@ -117,6 +117,7 @@ return {
         },
         theme = { dark = "Escuro", light = "Claro", contrast = "Alto contraste" },
         server_default = "Padrão do servidor",
+        secret = "Oculto, digite um novo valor para substituí-lo",
         prefs_intro = "Estas opções só mudam as coisas para você, neste computador. Seu jogo se lembra delas em todos os servidores.",
         key_none = "Nenhuma",
         key_press = "Pressione uma tecla…",

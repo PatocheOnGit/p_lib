@@ -45,7 +45,7 @@ local function columnDef(column, inlinePrimary)
     return def
 end
 
-function Driver:CreateTable(tdef)
+function Driver:CreateTable(tdef, done)
     local ok, err = pcall(function()
         local defs = {}
         local inlinePrimary = #tdef.primary == 1
@@ -83,6 +83,7 @@ function Driver:CreateTable(tdef)
         for _, list in ipairs(tdef.unique) do index(list, true) end
     end)
     if not ok then PLib.Log.Error("could not prepare table %s: %s", tdef.name, tostring(err)) end
+    if done then done() end
 end
 
 local function protect(cb, fn)
@@ -161,6 +162,25 @@ function Driver:Delete(tdef, args, cb)
     end)
 end
 
+-- sv.db is shared with every addon, if one already opened a transaction we just run inside it
+function Driver:Begin()
+    if self.depth > 0 then
+        self.depth = self.depth + 1
+        return true
+    end
+    if sql.Query("BEGIN") == false then return false end
+    self.depth = 1
+    return true
+end
+
+function Driver:Commit()
+    if self.depth <= 0 then return end
+    self.depth = self.depth - 1
+    if self.depth == 0 and sql.Query("COMMIT") == false then
+        PLib.Log.Error("SQLite: commit failed (%s)", tostring(sql.LastError()))
+    end
+end
+
 Storage.RegisterDriver("sqlite", function()
-    return setmetatable({ queue = {}, ready = false, name = "sqlite" }, Driver)
+    return setmetatable({ queue = {}, ready = false, name = "sqlite", depth = 0 }, Driver)
 end)

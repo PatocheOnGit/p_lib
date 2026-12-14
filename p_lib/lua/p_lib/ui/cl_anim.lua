@@ -11,6 +11,7 @@ end
 
 local function step()
     local now = RealTime()
+    local finished
     for id, a in pairs(Anim.list) do
         local valid = type(a.target) ~= "Panel" or IsValid(a.target)
         if not valid then
@@ -20,12 +21,17 @@ local function step()
             if t >= 1 then
                 a.target[a.field] = a.to
                 Anim.list[id] = nil
-                if a.onDone then PLib.Util.Protect("animation callback", a.onDone, a.target) end
+                if a.onDone then
+                    finished = finished or {}
+                    finished[#finished + 1] = a
+                end
             else
                 a.target[a.field] = Math.Tween(t, a.from, a.to, a.easing)
             end
         end
     end
+    -- callbacks often start the next animation, adding keys while pairs() runs breaks next()
+    for _, a in ipairs(finished or {}) do PLib.Util.Protect("animation callback", a.onDone, a.target) end
     if next(Anim.list) == nil then hook.Remove("Think", HOOK) end
 end
 

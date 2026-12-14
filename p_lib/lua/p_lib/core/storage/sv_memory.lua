@@ -73,8 +73,9 @@ local function conflicts(tdef, rows, row, ignore)
     end
 end
 
-function Driver:CreateTable(tdef)
+function Driver:CreateTable(tdef, done)
     if not self.data[tdef.name] then self.data[tdef.name] = { rows = {}, nextId = 1 } end
+    if done then done() end
 end
 
 function Driver:InsertSync(tdef, row)

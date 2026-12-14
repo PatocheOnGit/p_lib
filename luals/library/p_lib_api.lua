@@ -54,6 +54,7 @@ PLib.Commands = {}
 
 ---@class PLib.Config
 ---@field defs table
+---@field hidden table
 ---@field listeners table
 ---@field order table
 ---@field overrides table
@@ -766,8 +767,9 @@ function PLib.Commands.Run(command, actor, tokens, source) end
 
 ---@param values? table
 ---@param filter? string
+---@param hidden? any
 ---@return any
-function PLib.Config.Apply(values, filter) end
+function PLib.Config.Apply(values, filter, hidden) end
 
 ---`<namespace>.config` privilege Server only.
 ---@param key? string
@@ -790,12 +792,21 @@ function PLib.Config.Default(fullKey) end
 function PLib.Config.Define(fullKey, def) end
 
 ---@param fullKey? string
+---@param value? any
+---@return any
+function PLib.Config.Display(fullKey, value) end
+
+---@param fullKey? string
 ---@return any
 function PLib.Config.Get(fullKey) end
 
 ---@param fullKey? string
 ---@return any
 function PLib.Config.IsDefault(fullKey) end
+
+---@param fullKey? string
+---@return any
+function PLib.Config.IsSecret(fullKey) end
 
 ---@param namespace? string
 ---@return any
@@ -824,6 +835,12 @@ function PLib.Config.Override(fullKey, value) end
 ---@return any
 function PLib.Config.ParseValue(text) end
 
+---@param values? table
+---@param reset? any
+---@param hidden? any
+---@return any
+function PLib.Config.Patch(values, reset, hidden) end
+
 ---@param def? table
 ---@return any
 function PLib.Config.Replicated(def) end
@@ -844,8 +861,9 @@ function PLib.Config.Reset(key) end
 function PLib.Config.Set(key, value) end
 
 ---@param filter? string
+---@param forClients? any
 ---@return any
-function PLib.Config.Snapshot(filter) end
+function PLib.Config.Snapshot(filter, forClients) end
 
 ---@param fullKey? string
 ---@return any
@@ -2019,6 +2037,9 @@ function PLib.Screens.Count() end
 ---@return any
 function PLib.Screens.Detach(ent) end
 
+---@return any
+function PLib.Screens.Live() end
+
 ---@param s? any
 ---@return any
 function PLib.Serialize.Base64Decode(s) end
@@ -2140,6 +2161,12 @@ function PLib.State.SendSnapshot(viewer) end
 ---@return any
 function PLib.State.Set(ply, key, value) end
 
+---Server only.
+---@param fn? function
+---@param ... any
+---@return any
+function PLib.Storage.Batch(fn, ...) end
+
 ---@param column? any
 ---@param value? any
 ---@return any
@@ -2203,6 +2230,12 @@ function PLib.Storage.MarkReady(driver) end
 ---@param fn? function
 ---@return any
 function PLib.Storage.OnReady(id, fn) end
+
+---Server only.
+---@param driver? any
+---@param tdef? any
+---@return any
+function PLib.Storage.Prepare(driver, tdef) end
 
 ---@param name? string
 ---@param factory? any

@@ -46,17 +46,27 @@ end
 function Emitter:Emit(event, ...)
     local bucket = self.listeners[event]
     if not bucket then return end
-    for owner, fn in pairs(bucket) do
-        local ok, err
-        if type(owner) == "string" then
-            ok, err = xpcall(fn, debug.traceback, ...)
-        elseif IsValid(owner) then
-            ok, err = xpcall(fn, debug.traceback, owner, ...)
-        else
-            bucket[owner] = nil
-            ok = true
+    -- a handler can add listeners, never walk the live table
+    local owners, n = {}, 0
+    for owner in pairs(bucket) do
+        n = n + 1
+        owners[n] = owner
+    end
+    for i = 1, n do
+        local owner = owners[i]
+        local fn = bucket[owner]
+        if fn then
+            local ok, err
+            if type(owner) == "string" then
+                ok, err = xpcall(fn, debug.traceback, ...)
+            elseif IsValid(owner) then
+                ok, err = xpcall(fn, debug.traceback, owner, ...)
+            else
+                bucket[owner] = nil
+                ok = true
+            end
+            if not ok then PLib.Log.Error("listener %s of %s failed: %s", tostring(owner), tostring(event), tostring(err)) end
         end
-        if not ok then PLib.Log.Error("listener %s of %s failed: %s", tostring(owner), tostring(event), tostring(err)) end
     end
 end
 

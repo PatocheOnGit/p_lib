@@ -134,7 +134,16 @@ function Hub.Editor(parent, def, value, commit, valueLabel)
     end
     local entry = vgui.Create("PLib.TextEntry", parent)
     local toText, fromText
-    if kind == "string" then
+    if kind == "string" and def.withheld then
+        toText = function() return "" end
+        fromText = function(text)
+            if text == "" then return nil end
+            local ok, clean = Schema.Check(def, text)
+            return ok and clean or nil
+        end
+        if def.maxLength then entry:SetMaxLength(def.maxLength) end
+        entry:SetPlaceholder(PLib.L("hub.secret"))
+    elseif kind == "string" then
         toText = function(v) return v or "" end
         fromText = function(text) local ok, clean = Schema.Check(def, text) return ok and clean or nil end
         if def.maxLength then entry:SetMaxLength(def.maxLength) end
@@ -150,7 +159,7 @@ function Hub.Editor(parent, def, value, commit, valueLabel)
     end
     local saved = toText(value)
     entry:SetValue(saved)
-    entry:SetValidator(function(text) return fromText(text) ~= nil end)
+    entry:SetValidator(function(text) return (def.withheld and text == "") or fromText(text) ~= nil end)
     local function save(self)
         local text = self:GetValue()
         if text == saved then return end
@@ -158,6 +167,10 @@ function Hub.Editor(parent, def, value, commit, valueLabel)
         if parsed == nil then return end
         saved = text
         commit(parsed)
+        if def.withheld and IsValid(self) then
+            saved = ""
+            self:SetValue("")
+        end
     end
     entry.OnEnter = save
     local loseFocus = entry.OnLoseFocus

@@ -175,7 +175,7 @@ export default defineConfig({
 					programmingLanguage: ["Lua", "JavaScript"],
 					runtimePlatform: "Garry's Mod",
 					license: "https://opensource.org/licenses/MIT",
-					version: "1.2.2",
+					version: "1.2.3",
 					keywords: KEYWORDS,
 					sameAs: [WORKSHOP.p_lib],
 					author: { "@type": "Person", name: "PatocheOnGit", url: "https://github.com/PatocheOnGit" },

@@ -236,6 +236,7 @@ function Addons.Context(m)
             Count = function(name, where, cb) return Storage.Count(t(name), where, cb) end,
             Update = function(name, where, values, cb) return Storage.Update(t(name), where, values, cb) end,
             Delete = function(name, where, cb) return Storage.Delete(t(name), where, cb) end,
+            Batch = Storage.Batch,
         }
 
         local hooks = 0

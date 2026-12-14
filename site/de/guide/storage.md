@@ -34,6 +34,7 @@ A.Storage.Delete("orders", { id = 4 })
 - Bedingungen: ein Wert bedeutet `=`, oder `{ op, value }` mit `= != < <= > >= in contains` (`contains` maskiert `%` und `_`), sowie `["$or"] = { { a = 1 }, { b = 2 } }`.
 - `Update` und `Delete` ohne Bedingung werden abgelehnt; `limit` ist auf 1000 begrenzt.
 - Callbacks erhalten `(result, error)`.
+- `A.Storage.Batch(fn)` fasst die SQLite-Schreibvorgänge in `fn` zu einer Transaktion zusammen: ein Festplatten-Sync statt einem pro Schreibvorgang, für Importe und Massenspeicherungen.
 - Treiber: SQLite (Standard), MySQL über MySQLOO (`data/p_lib/database.json`), Speicher (Tests).
 
 ## Schlüssel-Wert-Daten (Pack `data`) {#key-value-data-data-pack}

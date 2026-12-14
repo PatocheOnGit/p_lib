@@ -100,6 +100,8 @@ Settings of a module or pack only exist when an addon loads it.
 |---|---|---|---|---|---|
 | `p_lib.screensDistance` | int | `700` | 64 to 4096 | yes | Distance at which web screens are drawn |
 | `p_lib.screensFps` | int | `30` | 1 to 60 | yes | Refresh rate of web screens (per second) |
+| `p_lib.screensMax` | int | `6` | 1 to 32 | yes | Web screens loaded at the same time on a player's game |
+| `p_lib.screensUnload` | int | `10` | 0 to 600 | yes | Seconds out of range before a web screen is unloaded |
 
 ## Player preferences
 

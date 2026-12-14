@@ -155,9 +155,10 @@ if CLIENT then
         if self.PLibDrawInfo then self:PLibDrawInfo() end
     end
 
-    function ENT:OnRemove()
-        if PLib.Screens then PLib.Screens.Detach(self) end
-        if self.PLibRemove then self:PLibRemove() end
+    -- on a full update OnRemove runs but the entity comes back without Initialize, keep its screen
+    function ENT:OnRemove(fullUpdate)
+        if not fullUpdate and PLib.Screens then PLib.Screens.Detach(self) end
+        if self.PLibRemove then self:PLibRemove(fullUpdate) end
     end
 else
     function ENT:OnRemove()

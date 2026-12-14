@@ -52,7 +52,8 @@ local function columnDef(self, column, indexed)
     return def
 end
 
-function Driver:CreateTable(tdef)
+function Driver:CreateTable(tdef, done)
+    done = done or function() end
     local indexed = {}
     for _, name in ipairs(tdef.primary) do indexed[name] = true end
     for _, list in ipairs(tdef.indexes) do for _, name in ipairs(list) do indexed[name] = true end end
@@ -71,19 +72,31 @@ function Driver:CreateTable(tdef)
     for _, list in ipairs(tdef.unique) do index(list, true) end
     local query = "CREATE TABLE IF NOT EXISTS " .. quote(tdef.name) .. " (" .. table.concat(defs, ", ") .. ") CHARACTER SET utf8mb4"
     self:Run(query, {}, function(_, err)
-        if err then return Log.Error("could not create table %s: %s", tdef.name, err) end
+        if err then
+            Log.Error("could not create table %s: %s", tdef.name, err)
+            return done()
+        end
         self:Run("SHOW COLUMNS FROM " .. quote(tdef.name), {}, function(rows, showErr)
-            if not rows then return Log.Error("could not inspect table %s: %s", tdef.name, tostring(showErr)) end
+            if not rows then
+                Log.Error("could not inspect table %s: %s", tdef.name, tostring(showErr))
+                return done()
+            end
             local existing = {}
             for _, row in ipairs(rows) do existing[row.Field or row.field] = true end
+            local missing = {}
             for _, column in ipairs(tdef.columns) do
-                if not existing[column.name] and not column.primary then
-                    local def = columnDef(self, column, indexed[column.name])
-                    if column.notNull and column.default == nil then def = string.gsub(def, " NOT NULL", "") end
-                    self:Run("ALTER TABLE " .. quote(tdef.name) .. " ADD COLUMN " .. def, {}, function(_, alterErr)
-                        if alterErr then Log.Error("could not add column %s to %s: %s", column.name, tdef.name, alterErr) end
-                    end)
-                end
+                if not existing[column.name] and not column.primary then missing[#missing + 1] = column end
+            end
+            local left = #missing
+            if left == 0 then return done() end
+            for _, column in ipairs(missing) do
+                local def = columnDef(self, column, indexed[column.name])
+                if column.notNull and column.default == nil then def = string.gsub(def, " NOT NULL", "") end
+                self:Run("ALTER TABLE " .. quote(tdef.name) .. " ADD COLUMN " .. def, {}, function(_, alterErr)
+                    if alterErr then Log.Error("could not add column %s to %s: %s", column.name, tdef.name, alterErr) end
+                    left = left - 1
+                    if left == 0 then done() end
+                end)
             end
         end)
     end)

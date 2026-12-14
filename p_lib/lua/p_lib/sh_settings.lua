@@ -125,13 +125,13 @@ S.Commands.Add("config", {
         if not args.key then
             for _, key in ipairs(Config.order) do
                 if Config.CanEdit(ctx.actor, key) then
-                    reply(ctx, string.format("%-40s %s%s", key, util.TableToJSON({ Config.Get(key) }), Config.IsDefault(key) and "" or "  *"))
+                    reply(ctx, string.format("%-40s %s%s", key, Config.Display(key, Config.Get(key)), Config.IsDefault(key) and "" or "  *"))
                 end
             end
             return
         end
         if not Config.defs[args.key] or not Config.CanEdit(ctx.actor, args.key) then return ctx:Reply("config.unknown_key", { key = args.key }, PLib.NOTIFY_ERROR) end
-        if not args.value then return reply(ctx, args.key .. " = " .. util.TableToJSON({ Config.Get(args.key) })) end
+        if not args.value then return reply(ctx, args.key .. " = " .. Config.Display(args.key, Config.Get(args.key))) end
         local parsed = util.JSONToTable("[" .. args.value .. "]")
         local value = args.value
         if parsed ~= nil and parsed[1] ~= nil then
@@ -140,7 +140,7 @@ S.Commands.Add("config", {
         end
         local ok, reason = Config.Set(args.key, value, ctx.actor)
         if not ok then return ctx:Reply(reason, { key = args.key }, PLib.NOTIFY_ERROR) end
-        reply(ctx, args.key .. " = " .. util.TableToJSON({ Config.Get(args.key) }))
+        reply(ctx, args.key .. " = " .. Config.Display(args.key, Config.Get(args.key)))
     end,
 })
 
@@ -150,7 +150,7 @@ S.Commands.Add("config_reset", {
     run = function(ctx, args)
         if not Config.defs[args.key] or not Config.CanEdit(ctx.actor, args.key) then return ctx:Reply("config.unknown_key", { key = args.key }, PLib.NOTIFY_ERROR) end
         Config.Reset(args.key, ctx.actor)
-        reply(ctx, args.key .. " = " .. util.TableToJSON({ Config.Get(args.key) }))
+        reply(ctx, args.key .. " = " .. Config.Display(args.key, Config.Get(args.key)))
     end,
 })
 

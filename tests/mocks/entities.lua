@@ -10,6 +10,7 @@ end
 function FakeEntity:IsValid() return self.valid end
 function FakeEntity:IsPlayer() return false end
 function FakeEntity:IsWorld() return false end
+function FakeEntity:IsDormant() return self.dormant == true end
 function FakeEntity:GetClass() return self.class end
 function FakeEntity:EntIndex() return self.index end
 function FakeEntity:SetModel(model) self.model = model end

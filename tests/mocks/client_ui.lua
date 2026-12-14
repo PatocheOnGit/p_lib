@@ -113,8 +113,11 @@ return function(realm, base)
                 if child == self then table.remove(parent._children, i) break end
             end
         end
-        for _, child in ipairs(self._children) do child._valid = false end
         if self.OnRemove then self:OnRemove() end
+        for i = #self._children, 1, -1 do
+            local child = self._children[i]
+            if child and child._valid then child:Remove() end
+        end
     end
     function base:Clear()
         for i = #self._children, 1, -1 do self._children[i]:Remove() end

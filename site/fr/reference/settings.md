@@ -100,6 +100,8 @@ Les réglages d'un module ou d'un pack n'existent que si un addon le charge.
 |---|---|---|---|---|---|
 | `p_lib.screensDistance` | int | `700` | 64 à 4096 | oui | Distance à laquelle les écrans web sont dessinés |
 | `p_lib.screensFps` | int | `30` | 1 à 60 | oui | Fréquence de rafraîchissement des écrans web (par seconde) |
+| `p_lib.screensMax` | int | `6` | 1 à 32 | oui | Écrans web chargés en même temps dans le jeu d'un joueur |
+| `p_lib.screensUnload` | int | `10` | 0 à 600 | oui | Secondes hors de portée avant qu'un écran web soit déchargé |
 
 ## Préférences joueur
 

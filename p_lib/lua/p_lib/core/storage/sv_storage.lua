@@ -28,7 +28,8 @@ end
 
 function Storage.Define(name, def)
     assert(type(name) == "string" and string.find(name, NAME_PATTERN) and #name <= 64, "Storage.Define: invalid table name " .. tostring(name))
-    local tdef = { name = name, columns = {}, byName = {}, primary = {}, indexes = {}, unique = {}, shared = def.shared == true }
+    local previous = Storage.tables[name]
+    local tdef = { name = name, columns = {}, byName = {}, primary = {}, indexes = {}, unique = {}, shared = def.shared == true, waiting = previous and previous.waiting or {} }
     for i, spec in ipairs(def.columns) do
         local column = normalizeColumn(spec)
         assert(not tdef.byName[column.name], "Storage: duplicate column " .. column.name)
@@ -47,8 +48,20 @@ function Storage.Define(name, def)
     end
     Storage.tables[name] = tdef
     local driver = Storage.DriverFor(tdef)
-    if driver and driver.ready then driver:CreateTable(tdef) end
+    if driver and driver.ready then Storage.Prepare(driver, tdef) end
     return tdef
+end
+
+-- mysql creates/alters tables async, queries wait for their table
+function Storage.Prepare(driver, tdef)
+    tdef.createdOn = nil
+    driver:CreateTable(tdef, function()
+        if Storage.tables[tdef.name] ~= tdef then return end
+        tdef.createdOn = driver
+        local waiting = tdef.waiting
+        tdef.waiting = {}
+        for _, run in ipairs(waiting) do run() end
+    end)
 end
 
 function Storage.RegisterDriver(name, factory)
@@ -185,11 +198,9 @@ local function dispatch(name, cb, prepare, method)
     if not tdef then return fail(cb, "unknown table " .. tostring(name)) end
     local args, err = prepare(tdef)
     if not args then return fail(cb, name .. ": " .. tostring(err)) end
-    local driver = Storage.DriverFor(tdef)
-    if not driver then return fail(cb, "storage not initialized") end
-    local run = function()
-        local current = Storage.DriverFor(tdef)
-        current[method](current, tdef, args, function(result, runErr)
+    if not Storage.DriverFor(tdef) then return fail(cb, "storage not initialized") end
+    local function run(current, target)
+        current[method](current, target, args, function(result, runErr)
             if result == nil and runErr then return fail(cb, name .. ": " .. tostring(runErr)) end
             if cb then
                 local ok, cbErr = xpcall(cb, debug.traceback, result)
@@ -197,7 +208,18 @@ local function dispatch(name, cb, prepare, method)
             end
         end)
     end
-    if driver.ready then run() else driver.queue[#driver.queue + 1] = run end
+    local function schedule()
+        local target = Storage.tables[name]
+        local current = Storage.DriverFor(target)
+        if not current.ready then
+            current.queue[#current.queue + 1] = schedule
+        elseif target.createdOn ~= current then
+            target.waiting[#target.waiting + 1] = schedule
+        else
+            run(current, target)
+        end
+    end
+    schedule()
 end
 
 function Storage.Insert(name, row, cb)
@@ -258,6 +280,21 @@ function Storage.Delete(name, where, cb)
     end, "Delete")
 end
 
+-- each sqlite write outside a transaction is its own disk sync
+function Storage.Batch(fn, ...)
+    local opened = {}
+    for _, driver in ipairs({ Storage.localDriver, Storage.shared }) do
+        if driver and driver.ready and driver.Begin and not opened[driver] and driver:Begin() then opened[driver] = true end
+    end
+    local results = { xpcall(fn, debug.traceback, ...) }
+    for driver in pairs(opened) do driver:Commit() end
+    if not results[1] then
+        Log.Error("storage batch failed: %s", tostring(results[2]))
+        return false, results[2]
+    end
+    return true, unpack(results, 2)
+end
+
 function Storage.EscapeLike(s)
     return (string.gsub(s, "[\\%%_]", "\\%0"))
 end
@@ -270,7 +307,7 @@ end
 function Storage.MarkReady(driver)
     driver.ready = true
     for _, tdef in pairs(Storage.tables) do
-        if Storage.DriverFor(tdef) == driver then driver:CreateTable(tdef) end
+        if Storage.DriverFor(tdef) == driver and tdef.createdOn ~= driver then Storage.Prepare(driver, tdef) end
     end
     local queue = driver.queue
     driver.queue = {}

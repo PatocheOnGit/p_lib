@@ -117,6 +117,7 @@ return {
         },
         theme = { dark = "Dunkel", light = "Hell", contrast = "Hoher Kontrast" },
         server_default = "Wie auf dem Server",
+        secret = "Verborgen, geben Sie einen neuen Wert ein, um ihn zu ersetzen",
         prefs_intro = "Diese Optionen ändern nur etwas für Sie, auf diesem Computer. Ihr Spiel merkt sie sich für alle Server.",
         key_none = "Keine",
         key_press = "Taste drücken…",

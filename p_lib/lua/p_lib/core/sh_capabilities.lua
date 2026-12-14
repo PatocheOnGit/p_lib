@@ -16,20 +16,26 @@ function Capabilities.Provide(name, id, provider)
     for i, existing in ipairs(list) do
         if existing.id == id then
             list[i] = provider
-            Capabilities.cache = nil
+            Capabilities.Refresh()
             return provider
         end
     end
     list[#list + 1] = provider
     table.sort(list, function(a, b) return a.priority > b.priority end)
-    Capabilities.cache = nil
+    Capabilities.Refresh()
     return provider
 end
 
+local known = setmetatable({}, { __mode = "k" })
+
 local function available(provider)
     if not provider.detect then return true end
+    local cached = known[provider]
+    if cached ~= nil then return cached end
     local ok, result = pcall(provider.detect)
-    return ok and result == true
+    cached = ok and result == true
+    known[provider] = cached
+    return cached
 end
 
 function Capabilities.Get(name)
@@ -71,6 +77,7 @@ end
 
 function Capabilities.Refresh()
     Capabilities.cache = nil
+    known = setmetatable({}, { __mode = "k" })
 end
 
 hook.Add("InitPostEntity", "PLib.Capabilities", Capabilities.Refresh)

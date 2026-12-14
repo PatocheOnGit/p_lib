@@ -81,4 +81,4 @@ Hooks : `PLib.Items.Changed(inv)` (sv), `PLib.Items.CanUse(ply, inv, slot, stack
 
 ## screens
 
-`PLib.Screens.Attach(ent, { app, w, h, scale, pos, ang, reach, handlers, state, namespaces, onReady(view, ent) })`, `Detach(ent)`, `Count()` (client). Réglages `p_lib.screensDistance`, `p_lib.screensFps`, préférence `p_lib_screens_disable`.
+`PLib.Screens.Attach(ent, { app, w, h, scale, pos, ang, reach, handlers, state, namespaces, onReady(view, ent) })`, `Detach(ent)`, `Count()`, `Live()` (client). Réglages `p_lib.screensDistance`, `p_lib.screensFps`, `p_lib.screensMax`, `p_lib.screensUnload`, préférence `p_lib_screens_disable`.

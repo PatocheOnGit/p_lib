@@ -184,10 +184,12 @@ function Data.ImportConfig(ns, actor)
     local content = PLib.Files.ReadJSON(path)
     if type(content) ~= "table" or type(content.values) ~= "table" or content.namespace ~= ns then return false, "missing or invalid file " .. path end
     local applied, refused = 0, {}
-    for key, value in pairs(content.values) do
-        local owned = Config.defs[key] and string.sub(key, 1, #ns + 1) == ns .. "."
-        if owned and Config.Set(key, value, actor) then applied = applied + 1 else refused[#refused + 1] = key end
-    end
+    Storage.Batch(function()
+        for key, value in pairs(content.values) do
+            local owned = Config.defs[key] and string.sub(key, 1, #ns + 1) == ns .. "."
+            if owned and Config.Set(key, value, actor) then applied = applied + 1 else refused[#refused + 1] = key end
+        end
+    end)
     table.sort(refused)
     return true, applied, refused
 end

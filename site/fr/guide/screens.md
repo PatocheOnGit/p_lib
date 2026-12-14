@@ -29,5 +29,6 @@ Ou attachez-en un vous-même côté client : `PLib.Screens.Attach(ent, spec)`, `
 
 - Le survol et les clics sont simulés dans la page : boutons, onglets et lignes reçoivent la classe `pl-hover`.
 - Les écrans sont dessinés jusqu'à `p_lib.screensDistance` et rafraîchis au plus `p_lib.screensFps` fois par seconde ; les écrans lointains sont en pause.
+- Un écran ne charge sa page que lorsqu'un joueur arrive à portée, au plus `p_lib.screensMax` à la fois, et la décharge après `p_lib.screensUnload` secondes hors de portée. `onReady` est rappelé à chaque chargement.
 - Aucun hook ne tourne tant qu'il n'y a pas d'écran. Les joueurs peuvent masquer tous les écrans avec `p_lib_screens_disable`.
 - Gardez la page immobile au repos : un écran ne redessine sa texture qu'à la fréquence configurée.

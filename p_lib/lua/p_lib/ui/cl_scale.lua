@@ -2,6 +2,7 @@ local UI = PLib.UI
 local Prefs = PLib.Prefs
 
 UI.events = UI.events or PLib.Events.New()
+UI.sized = UI.sized or PLib.Events.New()
 
 local BASE_HEIGHT = 1080
 local MIN_SCALE, MAX_SCALE = 0.75, 2
@@ -61,6 +62,7 @@ function UI.Refresh()
     local scale = UI.ComputeScale(ScrH(), Prefs.Get("p_lib_ui_scale"))
     if scale == UI.scale then return end
     UI.scale = scale
+    UI.sized:Emit("rescale")
     UI.Emit("ScaleChanged", scale)
 end
 
@@ -70,12 +72,25 @@ hook.Add("OnScreenSizeChanged", "PLib.UI.Scale", function()
 end)
 Prefs.OnChanged("p_lib_ui_scale", "PLib.UI.Scale", UI.Refresh)
 
+-- own emitter, one listener per owner so a panel's ScaleChanged handler would replace it
+local function rescale(panel)
+    local sizes = panel.plibScaled
+    if sizes.tall then panel:SetTall(UI.S(sizes.tall)) end
+    if sizes.wide then panel:SetWide(UI.S(sizes.wide)) end
+end
+
+local function scaled(panel, field, px)
+    panel.plibScaled = panel.plibScaled or {}
+    panel.plibScaled[field] = px
+    UI.sized:On("rescale", panel, rescale)
+end
+
 function UI.ScaledTall(panel, px)
     panel:SetTall(UI.S(px))
-    UI.On("ScaleChanged", panel, function(self) self:SetTall(UI.S(px)) end)
+    scaled(panel, "tall", px)
 end
 
 function UI.ScaledWide(panel, px)
     panel:SetWide(UI.S(px))
-    UI.On("ScaleChanged", panel, function(self) self:SetWide(UI.S(px)) end)
+    scaled(panel, "wide", px)
 end

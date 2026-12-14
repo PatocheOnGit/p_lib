@@ -102,7 +102,7 @@ A.Commands.Add("info", {
     chat = { "labinfo" },
     run = function(ctx)
         for _, key in ipairs(A.Config.Keys()) do
-            ctx:Print(string.format("%-28s %s", key, util.TableToJSON({ PLib.Config.Get(key) })))
+            ctx:Print(string.format("%-28s %s", key, PLib.Config.Display(key, PLib.Config.Get(key))))
         end
         ctx:Reply("lab.info_done", { n = #A.Config.Keys() })
     end,

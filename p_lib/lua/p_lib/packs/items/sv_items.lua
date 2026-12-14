@@ -136,7 +136,9 @@ hook.Add("PlayerDisconnected", "PLib.Items", function(ply)
 end)
 
 hook.Add("ShutDown", "PLib.Items", function()
-    for _, inv in pairs(Items.inventories) do Items.Save(inv) end
+    Storage.Batch(function()
+        for _, inv in pairs(Items.inventories) do Items.Save(inv) end
+    end)
 end)
 
 local ACTIONS = {}

@@ -18,7 +18,8 @@ A.Config.OnChanged("price", "my_addon.cache", function(value, before) rebuildPri
 ```
 
 - The **server is the source of truth**. Values are saved in the database and survive restarts.
-- `replicated = true` sends the value to every player (only those); non-replicated settings never leave the server.
+- `replicated = true` sends the value to every player; other settings only go to the players allowed to edit them.
+- `secret = true` (passwords, tokens, webhooks): the value is never logged nor sent to players, and the menu only lets editors replace it. Text settings whose name contains `password`, `token`, `secret`, `webhook` or `apikey` are hidden from logs too.
 - Every value goes through its schema: a bad value from a command, the hub or an import is refused.
 - Priority: value saved in the database, then `A.Config.Override(key, value)` from your code, then the default.
 - Server owners edit settings in the hub (`p_lib menu`) or with `p_lib config my_addon.price 75`. Editing needs the `my_addon.config` privilege.

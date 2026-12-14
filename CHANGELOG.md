@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.2.3 (2026-12-14)
+
+Security:
+
+- Settings can be declared `secret = true` (passwords, tokens, webhooks): their value is never written to the console log nor sent to players, `p_lib config` shows `<hidden>`, and the settings hub only lets editors type a new value. Text settings whose name contains `password`, `token`, `secret`, `webhook` or `apikey` are hidden from logs even without the flag. A setting cannot be both `secret` and `replicated`.
+
+Fixed:
+
+- Settings larger than one network message (64 KB, a long list for example) broke the sync to players. Settings are now sent compressed and cut in pieces, whatever their size.
+- MySQL: the first queries after an update that adds a column could run before the column existed. Queries on a table now wait until it is created and altered.
+- A web view whose panel was removed with its parent window stayed open in memory. It now closes with its panel.
+- Entity screens (`screens` pack) disappeared after a client full update.
+- `UI.ScaledTall` and `UI.ScaledWide` on the same panel, or next to the panel's own `ScaleChanged` listener, replaced each other: only one followed a change of interface scale.
+- An animation started from the end callback of another one could raise an error; event listeners added while an event is emitted are handled the same way.
+- `json` net fields above 8 KB are compressed, and a field still too large gives a clear error instead of an engine error.
+
+Performance:
+
+- A changed setting is sent alone, not with every other setting, to every player.
+- Player preferences (`Prefs.Get`) are decoded only when their value changes, and the interface language is computed once until it changes.
+- `Storage.Batch(fn)` (and `A.Storage.Batch`) groups SQLite writes in one transaction. Used by `p_lib config_import` and by the inventory saves at shutdown.
+- `PLib.Capability` detects each integration once until `Capabilities.Refresh()` instead of on every call.
+- Entity screens load their web page only when a player comes in range, at most `p_lib.screensMax` (6) at once, and unload it after `p_lib.screensUnload` (10) seconds out of range. `Screens.Live()` counts the loaded ones.
+
 ## 1.2.2 (2026-12-10)
 
 Added:

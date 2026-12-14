@@ -29,5 +29,6 @@ Or attach one yourself on the client: `PLib.Screens.Attach(ent, spec)`, `PLib.Sc
 
 - Hover and clicks are simulated in the page: buttons, tabs and rows get a `pl-hover` class.
 - Screens are drawn up to `p_lib.screensDistance` and refreshed at most `p_lib.screensFps` times per second; far screens are paused.
+- A screen only loads its page when a player comes in range, at most `p_lib.screensMax` at once, and unloads it after `p_lib.screensUnload` seconds out of range. `onReady` runs again each time the page loads.
 - No hook runs while no screen exists. Players can hide all screens with `p_lib_screens_disable`.
 - Keep the page still at rest: a screen redraws its texture only at the configured rate.

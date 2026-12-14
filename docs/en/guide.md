@@ -54,13 +54,13 @@ local A = PLib.Get("my_addon")
 | `A.Log.Info/Warn/Error/Debug` | logs prefixed with `[My addon]` |
 | `A.L(key, args, lang)` | translation in the addon namespace, plurals included |
 | `A.Notify(...)` | server: `(recipients, key, args, kind)` ; client: `(key, args, kind)` |
-| `A.Config.Define/Get/Set/Reset/OnChanged/Override/Keys` | settings `my_addon.<key>`, saved, replicated when `replicated = true`, edited in the hub |
+| `A.Config.Define/Get/Set/Reset/OnChanged/Override/Keys` | settings `my_addon.<key>`, saved, replicated when `replicated = true`, hidden from logs and players when `secret = true`, edited in the hub |
 | `A.Prefs.Define/Get/Set/OnChanged` | player preferences (`mad_<key>` convars), validated by a schema |
 | `A.Perm.Register/Has/Name` | privileges `my_addon.<name>` (CAMI when present) ; `my_addon.config` is created for you |
 | `A.Net.Register/Receive/Send/SendToServer` | typed, bounded, rate-limited `mad.<name>` messages, guarded by a privilege |
 | `A.Net.RegisterRequest/Answer/Request/RequestAsync` | client request → server answer, with a timeout |
 | `A.Net.RegisterStream/Stream/StreamToServer/ReceiveStream` | large payloads, split and compressed |
-| `A.Storage.Define/Insert/Upsert/Select/First/Count/Update/Delete` | declared `mad_<name>` tables, never hand-written SQL |
+| `A.Storage.Define/Insert/Upsert/Select/First/Count/Update/Delete/Batch` | declared `mad_<name>` tables, never hand-written SQL |
 | `A.Commands.Add/ChatAlias` | `my_addon <sub> <typed args>` subcommands and chat commands |
 | `A.OnPlayerReady(fn)` | server: the client has loaded its Lua and received settings and privileges |
 | `A.Data`, `A.Http`, `A.Items` | added by the `data`, `http` and `items` packs |

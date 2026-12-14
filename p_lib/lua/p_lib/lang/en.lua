@@ -117,6 +117,7 @@ return {
         },
         theme = { dark = "Dark", light = "Light", contrast = "High contrast" },
         server_default = "Server default",
+        secret = "Hidden, type a new value to replace it",
         prefs_intro = "These options only change things for you, on this computer. Your game remembers them for every server.",
         key_none = "None",
         key_press = "Press a key…",

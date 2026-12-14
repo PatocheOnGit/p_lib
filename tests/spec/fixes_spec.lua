@@ -72,7 +72,7 @@ describe("1.2.1 fixes", function()
         local order = {}
         local sqlite = Storage.localDriver
         local create, select = sqlite.CreateTable, sqlite.Select
-        sqlite.CreateTable = function(self, tdef) order[#order + 1] = "create " .. tdef.name return create(self, tdef) end
+        sqlite.CreateTable = function(self, tdef, done) order[#order + 1] = "create " .. tdef.name return create(self, tdef, done) end
         sqlite.Select = function(self, tdef, q, cb) order[#order + 1] = "select " .. tdef.name return select(self, tdef, q, cb) end
         Storage.Define("probe_shared", { shared = true, columns = { { "id", "integer", primary = true } } })
         local done

@@ -2,7 +2,7 @@
 
 ---p_lib, the shared library for Garry's Mod addons. https://patocheongit.github.io/p_lib/
 ---@class PLib
----@field VERSION string Version of p_lib, e.g. "1.2.2"
+---@field VERSION string Version of p_lib, e.g. "1.2.3"
 ---@field Ready boolean True once every addon is loaded (and, on the server, settings are loaded)
 ---@field Build string "dev" for a development copy, the build id of a release
 ---@field Console table Stands for the server console in permission checks and command contexts
@@ -355,6 +355,13 @@ function ContextStorage.Update(name, where, values, cb) end
 ---@param cb? fun(deleted: integer?, err: string?)
 function ContextStorage.Delete(name, where, cb) end
 
+---Runs fn with the SQLite writes it makes grouped in one transaction (one disk sync instead of one per write).
+---@param fn function
+---@param ... any passed to fn
+---@return boolean ok
+---@return any ... what fn returned, or the error
+function ContextStorage.Batch(fn, ...) end
+
 ---@class PLib.DataScope
 local DataScope = {}
 ---@param key string
@@ -485,7 +492,8 @@ function ContextItems.Action(action, slot, to, count) end
 
 ---@class PLib.ConfigDef: PLib.SchemaDef
 ---@field category? string Heading in the settings hub, "general" by default
----@field replicated? boolean Sent to every player; other settings never leave the server
+---@field replicated? boolean Sent to every player; other settings only go to the players allowed to edit them
+---@field secret? boolean Never logged nor sent to players (passwords, tokens, webhooks); cannot be replicated
 
 ---@alias PLib.PrefWidget "percent"|"key"|"language"|"theme"
 

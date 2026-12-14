@@ -104,6 +104,7 @@ Hooks: `PLib.PlayerReady(ply)` (server), `PLib.Notify.Show(kind, text, ns, key, 
 | `Count(name, where, cb)` | `cb(n)` |
 | `Update(name, where, values, cb)` | `cb(changedRows)` |
 | `Delete(name, where, cb)` | `cb(deletedRows)` |
+| `Batch(fn, ...)` | returns `ok, ...` of `fn`, SQLite writes in one transaction |
 | `OnReady(id, fn)` | storage connected |
 | `EscapeLike(s)` | |
 

@@ -128,18 +128,30 @@ function I18n.ServerLanguage()
     return Config and Config.Get("p_lib.language") or FALLBACK
 end
 
+local gameLanguage
+local last = {}
+
 function I18n.GetLanguage()
-    if CLIENT then
-        local override = clientLanguage:GetString()
-        if override ~= "" then return string.lower(override) end
-        local Config = PLib.Config
-        if Config and Config.Get("p_lib.useGameLanguage") then
-            local game = GetConVar("gmod_language")
-            local code = game and game:GetString() or ""
-            if code ~= "" then return string.lower(code) end
-        end
+    if not CLIENT then return I18n.ServerLanguage() end
+    local override = clientLanguage:GetString()
+    local Config = PLib.Config
+    local revision = Config and Config.revision or 0
+    local game = ""
+    if Config and Config.Get("p_lib.useGameLanguage") then
+        gameLanguage = gameLanguage or GetConVar("gmod_language")
+        game = gameLanguage and gameLanguage:GetString() or ""
     end
-    return I18n.ServerLanguage()
+    if last.override == override and last.game == game and last.revision == revision then return last.code end
+    local code
+    if override ~= "" then
+        code = string.lower(override)
+    elseif game ~= "" then
+        code = string.lower(game)
+    else
+        code = I18n.ServerLanguage()
+    end
+    last.override, last.game, last.revision, last.code = override, game, revision, code
+    return code
 end
 
 local function resolve(key, code)

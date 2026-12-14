@@ -57,7 +57,7 @@ function Config.Set(key, value, actor)
     Config.stored[key] = normalized
     Storage.Upsert(TABLE, { key = key, value = encode(normalized) }, { "key" })
     local sid, name = Util.Identity(actor or PLib.Console)
-    PLib.Log.Info("%s (%s) set %s = %s", name, sid, key, encode(normalized))
+    PLib.Log.Info("%s (%s) set %s = %s", name, sid, key, Config.Display(key, normalized))
     Config.Changed(key, before)
     Sync.BroadcastConfig(key)
     return true

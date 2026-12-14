@@ -200,10 +200,33 @@ codecs.data = {
     end,
 }
 
+local JSON_COMPRESS = 8192
+local JSON_MAX = 60000
+local JSON_UNPACKED_MAX = 16 * 1024 * 1024
+
 codecs.json = {
     bits = function() return 65000 * 8 end,
-    write = function(v) net.WriteString(util.TableToJSON(v or {})) end,
-    read = function() return util.JSONToTable(net.ReadString()) end,
+    write = function(v)
+        local text = util.TableToJSON(v or {}) or "{}"
+        local packed = #text > JSON_COMPRESS and util.Compress(text)
+        if packed and #packed < #text then
+            assert(#packed <= JSON_MAX, "Net: json field too large even compressed (" .. #packed .. " bytes)")
+            net.WriteBool(true)
+            net.WriteUInt(#packed, 16)
+            net.WriteData(packed, #packed)
+            return
+        end
+        assert(#text <= JSON_MAX, "Net: json field too large (" .. #text .. " bytes)")
+        net.WriteBool(false)
+        net.WriteString(text)
+    end,
+    read = function()
+        if not net.ReadBool() then return util.JSONToTable(net.ReadString()) end
+        local size = net.ReadUInt(16)
+        if size == 0 then return nil end
+        local text = util.Decompress(net.ReadData(size), JSON_UNPACKED_MAX)
+        return text and util.JSONToTable(text)
+    end,
     check = function(_, v)
         if type(v) ~= "table" then return false end
         return true, v
