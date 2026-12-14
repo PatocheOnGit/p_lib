@@ -1,0 +1,52 @@
+# p_lib
+
+> Shared Lua library for Garry's Mod addons
+
+p_lib is a Lua library for Garry's Mod (GMod) addons. Addons declare a manifest in lua/p_lib_addons/<id>.lua and get a context (PLib.Get(id)) with prefixed settings, network messages, storage, permissions, commands and translations. Optional modules: dev, ui (native Derma), web (Preact on GMod Chromium), world (zones, player state, input, clock, 3D2D) and packs (items, integrations, bases, screens, http, data). Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3851389983 Source: https://github.com/PatocheOnGit/p_lib
+
+## Table of Contents
+
+- [API reference](https://patocheongit.github.io/p_lib/api.md): p_lib API reference for Garry's Mod Lua (GLua): kernel, toolkit, services, world, native UI, web UI, packs and tests.
+- [Charts and command palette](https://patocheongit.github.io/p_lib/guide/charts-palette.md): Charts (line, area, bar, donut) and a fuzzy command palette for Garry's Mod interfaces, in native Derma and in HTML with p_lib.
+- [Commands](https://patocheongit.github.io/p_lib/guide/commands.md): Console and chat commands for Garry's Mod addons with p_lib: typed arguments, player lookup, durations, privileges, translated help.
+- [Commands](https://patocheongit.github.io/p_lib/reference/commands.md): Every p_lib console command for Garry's Mod servers: status, boot time, settings, export and import, tests, profiling, network stats.
+- [Core concepts](https://patocheongit.github.io/p_lib/guide/concepts.md): How p_lib works in Garry's Mod: manifests instead of autorun, load order, realms from file prefixes, prefixed addon contexts, modules, packs and release builds.
+- [Custom economy](https://patocheongit.github.io/p_lib/examples/economy.md): Example: your own Garry's Mod currency as a p_lib economy capability, used by every addon and by money formatting.
+- [Discord logs](https://patocheongit.github.io/p_lib/examples/discord.md): Example: send Garry's Mod server kills to a Discord webhook with p_lib HTTP, an allowlist and batched messages.
+- [Examples](https://patocheongit.github.io/p_lib/examples.md): Complete Garry's Mod addon examples built with p_lib: hello world, web shop with inventory, capture zone HUD, Discord logs, custom economy, interactive screen.
+- [Hello world](https://patocheongit.github.io/p_lib/examples/hello.md): The smallest Garry's Mod addon on p_lib: a manifest, a translated phrase and a console command with a player argument.
+- [Hooks](https://patocheongit.github.io/p_lib/reference/hooks.md): Every hook called by p_lib in Garry's Mod: ready, player ready, settings, permissions, rejected messages, notifications, player state, items.
+- [HTTP and images](https://patocheongit.github.io/p_lib/guide/http.md): Outgoing HTTP from a Garry's Mod server with p_lib: host allowlist, rate limits, Discord webhooks, JSON helpers, and safe image downloads for players.
+- [Install (server owners)](https://patocheongit.github.io/p_lib/guide/install.md): Install p_lib on a Garry's Mod server: Workshop item, commands, permissions with CAMI admin mods, SQLite or MySQL storage, settings hub.
+- [Integrations](https://patocheongit.github.io/p_lib/guide/integrations.md): One API over DarkRP, Helix, NutScript, TTT, CPPI, simfphys, LVS, ULX and SAM: economy, jobs, police, vehicles and owners as capabilities in p_lib.
+- [Interactive screen](https://patocheongit.github.io/p_lib/examples/screen.md): Example: a Garry's Mod terminal entity with an interactive web screen and a server-side counter, built on p_lib bases and screens.
+- [Items and inventories](https://patocheongit.github.io/p_lib/guide/items.md): Items and inventories for Garry's Mod addons: stacks, weight, per-item data, saved inventories synced to their owner only, server-validated actions.
+- [Kernel](https://patocheongit.github.io/p_lib/api/kernel.md): p_lib kernel API for GLua: UTF-8 utilities, logs, semantic versions, event emitters, rate limits, addon loader and timings.
+- [Manifest](https://patocheongit.github.io/p_lib/guide/manifest.md): Reference of the p_lib addon manifest for Garry's Mod: id, version, dependencies and semver ranges, modules, Workshop content, files and drop-in folders.
+- [Native UI](https://patocheongit.github.io/p_lib/api/ui.md): p_lib native UI API for Garry's Mod Derma: scale, themes, fonts, icons, drawing, shapes, animations, layout, components, toasts, settings hub, command palette.
+- [Native UI](https://patocheongit.github.io/p_lib/guide/native-ui.md): Native Derma UI kit for Garry's Mod: generated themes, screen scaling, fonts, icons, rounded shapes with RNDX, 24 components, toasts and a settings hub.
+- [Networking](https://patocheongit.github.io/p_lib/guide/networking.md): Secure Garry's Mod networking with p_lib: typed and bounded net messages, rate limits, privileges, client requests with promises, large compressed streams.
+- [Packs](https://patocheongit.github.io/p_lib/api/packs.md): p_lib packs API: integrations and capabilities, HTTP and images, key-value data and JSON files, items and inventories, weapon and entity bases, screens.
+- [Packs](https://patocheongit.github.io/p_lib/guide/packs.md): Optional p_lib packs for Garry's Mod: items and inventories, DarkRP and vehicle integrations, weapon and entity bases, screens on entities, HTTP.
+- [Performance](https://patocheongit.github.io/p_lib/guide/performance.md): Performance of p_lib in Garry's Mod: no idle hooks, allocation-free helpers, batched networking, virtualized lists, release builds loading in 65 ms.
+- [Screens on entities](https://patocheongit.github.io/p_lib/guide/screens.md): Interactive web screens on Garry's Mod entities: a Preact app drawn in 3D2D, used with the crosshair and the use key, paused when far away.
+- [Security rules](https://patocheongit.github.io/p_lib/guide/security.md): Security rules for Garry's Mod addons: server authority, net message validation, no RunString or ReadTable, targeted data, safe SQL, strict web pages.
+- [Services](https://patocheongit.github.io/p_lib/api/services.md): p_lib services API for Garry's Mod: schemas, translations, settings, preferences, permissions, net messages, requests, streams, storage, commands, scheduler.
+- [Settings](https://patocheongit.github.io/p_lib/reference/settings.md): Every p_lib server setting and player preference for Garry's Mod, with type, default value, range and replication.
+- [Settings, preferences, permissions](https://patocheongit.github.io/p_lib/guide/settings.md): Server settings, player preferences and permissions in Garry's Mod with p_lib: schemas, replication, settings hub, CAMI privileges, admin mod integration.
+- [Shipping an addon](https://patocheongit.github.io/p_lib/guide/release.md): Ship a Garry's Mod addon built on p_lib: checks, Workshop content, required items, unlisted items, versions and bundled release builds.
+- [Storage and data](https://patocheongit.github.io/p_lib/guide/storage.md): Database storage for Garry's Mod addons with p_lib: declared tables, SQLite or MySQLOO, safe queries, key-value data per player, atomic JSON files.
+- [Testing](https://patocheongit.github.io/p_lib/guide/testing.md): Test Garry's Mod addons with p_lib: in-game test suites, an offline GMod simulator for LuaJIT, benchmarks and a static Lua check.
+- [Tests and benchmarks](https://patocheongit.github.io/p_lib/api/dev.md): p_lib test and benchmark API for Garry's Mod: test suites, assertions, async tests, server and client runs, micro benchmarks.
+- [The addon context](https://patocheongit.github.io/p_lib/guide/context.md): The p_lib addon context in GLua: prefixed settings, network messages, storage tables, permissions, commands, translations and notifications for your Garry's Mod addon.
+- [Toolkit](https://patocheongit.github.io/p_lib/api/toolkit.md): p_lib toolkit for Garry's Mod Lua: math and easings, in-place vectors, geometry, OKLab colors, formats, durations, promises, fuzzy search, seeded random.
+- [Translations](https://patocheongit.github.io/p_lib/guide/i18n.md): Translate a Garry's Mod addon with p_lib: language files, plural rules per language, player language detection, number and duration formats.
+- [Weapon and entity bases](https://patocheongit.github.io/p_lib/guide/bases.md): SWEP and SENT bases for Garry's Mod with p_lib: networked variables, predicted cooldowns, lag-compensated traces, use distance and translated names.
+- [Web shop with inventory](https://patocheongit.github.io/p_lib/examples/shop.md): Example: a Garry's Mod shop sold for DarkRP or Helix money, with items, a server-validated request, a Preact web page and a native Derma fallback.
+- [Web UI](https://patocheongit.github.io/p_lib/api/web.md): p_lib web UI API: Lua views and handlers, and the @p_lib/web Preact runtime with store, bridge, translations and components for GMod Chromium.
+- [Web UI (HTML)](https://patocheongit.github.io/p_lib/guide/web-ui.md): HTML interfaces in Garry's Mod with p_lib: Preact apps on GMod's Chromium, validated Lua bridge, strict CSP, native avatars and models in the page, dev server.
+- [What is p_lib](https://patocheongit.github.io/p_lib/guide.md): p_lib is an open-source Lua library for Garry's Mod (GMod) addons: loader, secure networking, settings, translations, storage, gameplay tools, native and HTML UI kits.
+- [World](https://patocheongit.github.io/p_lib/api/world.md): p_lib world API for Garry's Mod: traces, spatial queries, zones, entities, player state, AFK and cooldowns, input, clock, chat, audio, 3D2D, camera, effects.
+- [World and gameplay](https://patocheongit.github.io/p_lib/guide/world.md): Garry's Mod gameplay tools in p_lib: traces, zones, per-player state with visibility (replaces NWVars), rebindable keys, hold-to-interact, synced clock, 3D2D, camera.
+- [Your first addon](https://patocheongit.github.io/p_lib/guide/first-addon.md): Step-by-step tutorial: build your first Garry's Mod addon with p_lib, with a manifest, translations, a setting, a console command, a network request and a window.
+- [Zone with a HUD](https://patocheongit.github.io/p_lib/examples/zone-hud.md): Example: a Garry's Mod capture zone with per-player points and a HUD drawn only while the player is inside, using p_lib zones and player state.
